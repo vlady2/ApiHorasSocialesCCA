@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Asistencia-API - CCA V3
 
 Proyecto inicial adaptado a la base `sistema_asistencia_cca_v3`.
@@ -30,3 +31,7 @@ El POST recibe `nombres`, `apellidos`, `dui`, `correo`, `telefono`, `password` y
 Las respuestas nunca incluyen `password_hash`.
 
 La seguridad de endpoints está abierta temporalmente para pruebas; se debe implementar autenticación antes de publicar la API.
+=======
+# ApiHorasSocialesCCA
+Proyecto designado a logica de negocio para sistema de control de asistencia de centro educativo conectado con MYSQL y SpringBoot, validacion JWT y manejo de excepciones
+>>>>>>> 083f2b58fb8764846542ed50e669025480ebe05d
