@@ -1,4 +1,5 @@
-package sv.CCA.Asistencia_API.security;
+
+package sv.CCA.Asistencia_API.service;
 
 import java.util.Date;
 
@@ -26,15 +27,21 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generarToken(String correo, Long rolId) {
+    // Generar token con correo e información del rol
+    public String generarToken(
+            String correo,
+            Long rolId,
+            String rolNombre) {
 
         Date fechaActual = new Date();
+
         Date fechaExpiracion =
             new Date(fechaActual.getTime() + expiration);
 
         return Jwts.builder()
             .subject(correo)
             .claim("rolId", rolId)
+            .claim("rolNombre", rolNombre)
             .issuedAt(fechaActual)
             .expiration(fechaExpiracion)
             .signWith(getKey())

@@ -1,17 +1,16 @@
 package sv.CCA.Asistencia_API.service;
 
-// Imports de Spring
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import java.util.Locale;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import sv.CCA.Asistencia_API.dto.LoginRequest;
 import sv.CCA.Asistencia_API.dto.LoginResponse;
 import sv.CCA.Asistencia_API.entity.Usuario;
 import sv.CCA.Asistencia_API.repository.UsuarioRepository;
-import sv.CCA.Asistencia_API.security.JwtService;
 
 @Service
 public class AuthService {
@@ -30,7 +29,6 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    
     public LoginResponse login(LoginRequest request) {
 
         // Buscar usuario por correo
@@ -43,6 +41,12 @@ public class AuthService {
                 )
             );
 
+        System.out.println("LOGIN: Usuario encontrado");
+
+        System.out.println("LOGIN: Estado activo = " + usuario.getActivo());
+
+        System.out.println("LOGIN: Correo = " + usuario.getCorreo());
+
         // Comprobar si el usuario está activo
         if (!usuario.getActivo()) {
             throw new ResponseStatusException(
@@ -51,7 +55,8 @@ public class AuthService {
             );
         }
 
-        // Comparar contraseña ingresada con el hash almacenado
+        System.out.println("LOGIN: Verificando contraseña");
+        // Comprobar contraseña
         if (!passwordEncoder.matches(
                 request.password(),
                 usuario.getPasswordHash())) {
@@ -61,16 +66,23 @@ public class AuthService {
                 "Credenciales incorrectas"
             );
         }
-
-        // Obtener ID del rol
+        System.out.println("LOGIN: Contraseña correcta");
+        // Obtener información del rol
         Long rolId = usuario.getRol().getId();
 
-        // Generar token
+        String rolNombre = usuario.getRol()
+            .getNombre()
+            .trim()
+            .toUpperCase(Locale.ROOT);
+
+        System.out.println("LOGIN: Obteniendo rol");
+        // Generar token con el rol del usuario
         String token = jwtService.generarToken(
             usuario.getCorreo(),
-            rolId
+            rolId,
+            rolNombre
         );
-
+        System.out.println("LOGIN: Token generado correctamente");
         // Devolver información del usuario
         return new LoginResponse(
             token,
