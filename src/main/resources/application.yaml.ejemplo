@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: Asistencia-API
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/nombre_de_la_base_de_datos
+    username: aqui-el_usuario
+    password: aqui_la_contraseña
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 8080
+
+jwt:
+  secret: "Q0NBX0FzaXN0ZW5jaWFfMjAyNl9TZWNyZXRfS2V5XzMyX0J5dGVz"
+  expiration: 3600000
