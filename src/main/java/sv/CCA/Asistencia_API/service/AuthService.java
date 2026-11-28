@@ -2,6 +2,8 @@ package sv.CCA.Asistencia_API.service;
 
 import java.util.Locale;
 
+import org.springframework.transaction.annotation.Transactional;
+import sv.CCA.Asistencia_API.dto.CambiarPasswordRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -95,5 +97,59 @@ public class AuthService {
             rolId,
             usuario.getDebeCambiarPassword()
         );
+    }
+
+    @Transactional
+    public void cambiarPassword(
+            String correo,
+            CambiarPasswordRequest request) {
+
+        // Buscar al usuario autenticado
+        Usuario usuario = usuarioRepository
+                .findByCorreo(correo.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "No se encontró el usuario autenticado."
+                ));
+
+        // Comprobar que el usuario esté activo
+        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "El usuario está inactivo."
+            );
+        }
+
+        // Verificar la contraseña actual
+        if (!passwordEncoder.matches(
+                request.passwordActual(),
+                usuario.getPasswordHash())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La contraseña actual es incorrecta."
+            );
+        }
+
+        // Evitar que se repita la misma contraseña
+        if (passwordEncoder.matches(
+                request.passwordNueva(),
+                usuario.getPasswordHash())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La nueva contraseña debe ser diferente a la actual."
+            );
+        }
+
+        // Cifrar y guardar la nueva contraseña
+        usuario.setPasswordHash(
+                passwordEncoder.encode(request.passwordNueva())
+        );
+
+        // Ya no necesita cambiar la contraseña
+        usuario.setDebeCambiarPassword(false);
+
+        usuarioRepository.save(usuario);
     }
 }

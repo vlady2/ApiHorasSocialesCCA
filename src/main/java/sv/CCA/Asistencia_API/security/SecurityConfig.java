@@ -3,6 +3,10 @@ package sv.CCA.Asistencia_API.security;
 
 import java.util.Arrays;
 
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -65,6 +69,20 @@ public class SecurityConfig {
         http
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
+            .exceptionHandling(exception -> exception
+            .authenticationEntryPoint((request, response, authException) -> {
+                response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "No estás autenticado. Debes iniciar sesión."
+                );
+            })
+            .accessDeniedHandler((request, response, accessDeniedException) -> {
+                response.sendError(
+                    HttpServletResponse.SC_FORBIDDEN,
+                    "No tienes permisos para realizar esta operación."
+                   );
+                })
+            )
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )

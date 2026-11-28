@@ -2,6 +2,8 @@ package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
 
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,7 +13,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.bind.annotation.PutMapping;
+import sv.CCA.Asistencia_API.dto.ActualizarUsuarioRequest;
 import sv.CCA.Asistencia_API.dto.RegistroUsuarioRequest;
 import sv.CCA.Asistencia_API.dto.UsuarioResponse;
 import sv.CCA.Asistencia_API.entity.Usuario;
@@ -19,6 +22,7 @@ import sv.CCA.Asistencia_API.service.UsuarioService;
 
 @RestController
 @RequestMapping("/api/usuarios")
+@PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
@@ -62,4 +66,43 @@ public class UsuarioController {
             Boolean.TRUE.equals(usuario.getDebeCambiarPassword())
         );
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<UsuarioResponse> actualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody ActualizarUsuarioRequest solicitud) {
+
+        Usuario usuario = usuarioService.actualizar(id, solicitud);
+
+        if (usuario == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertirRespuesta(usuario));
+    }
+
+    @PatchMapping("/{id}/desactivar")
+    public ResponseEntity<UsuarioResponse> desactivar(@PathVariable Long id) {
+
+        Usuario usuario = usuarioService.desactivar(id);
+
+        if (usuario == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertirRespuesta(usuario));
+    }
+
+    @PatchMapping("/{id}/activar")
+    public ResponseEntity<UsuarioResponse> activar(@PathVariable Long id) {
+
+        Usuario usuario = usuarioService.activar(id);
+
+        if (usuario == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertirRespuesta(usuario));
+    }
+
 }

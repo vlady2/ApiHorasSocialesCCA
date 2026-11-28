@@ -4,6 +4,7 @@ package sv.CCA.Asistencia_API.security;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -12,19 +13,28 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import sv.CCA.Asistencia_API.entity.Usuario;
+import sv.CCA.Asistencia_API.repository.UsuarioRepository;
 import sv.CCA.Asistencia_API.service.JwtService;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            UsuarioRepository usuarioRepository) {
+
         this.jwtService = jwtService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -38,7 +48,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // Verificar si existe el token
         if (encabezado == null ||
-            !encabezado.startsWith("Bearer ")) {
+                !encabezado.startsWith("Bearer ")) {
 
             filterChain.doFilter(request, response);
             return;
@@ -46,53 +56,69 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = encabezado.substring(7);
 
+        Claims claims;
+
+        // Validar y obtener información del token
         try {
 
-            // Obtener información del token
-            Claims claims = jwtService.obtenerClaims(token);
+            claims = jwtService.obtenerClaims(token);
 
-            String correo = claims.getSubject();
+        } catch (JwtException | IllegalArgumentException e) {
 
-            String rolNombre = claims.get(
-                "rolNombre",
-                String.class
-            );
+            SecurityContextHolder.clearContext();
 
-            // Verificar que el token tenga correo y rol
-            if (correo != null &&
-                !correo.isBlank() &&
-                rolNombre != null &&
-                !rolNombre.isBlank() &&
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        String correo = claims.getSubject();
+
+        // Verificar que exista un correo válido
+        if (correo == null ||
+                correo.isBlank() ||
                 SecurityContextHolder.getContext()
-                    .getAuthentication() == null) {
+                        .getAuthentication() != null) {
 
-                // Normalizar nombre del rol
-                rolNombre = rolNombre
-                    .trim()
-                    .toUpperCase(Locale.ROOT);
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // Buscar al usuario directamente en la base de datos
+        Optional<Usuario> usuarioEncontrado =
+                usuarioRepository.findByCorreo(correo);
+
+        if (usuarioEncontrado.isPresent()) {
+
+            Usuario usuario = usuarioEncontrado.get();
+
+            // Comprobar que el usuario esté activo
+            if (Boolean.TRUE.equals(usuario.getActivo())
+                    && usuario.getRol() != null
+                    && usuario.getRol().getNombre() != null) {
+
+                // Obtener el rol actual desde MySQL
+                String rolNombre = usuario.getRol()
+                        .getNombre()
+                        .trim()
+                        .toUpperCase(Locale.ROOT);
 
                 // Crear autoridad correspondiente
                 SimpleGrantedAuthority autoridad =
-                    new SimpleGrantedAuthority(
-                        "ROLE_" + rolNombre
-                    );
+                        new SimpleGrantedAuthority(
+                                "ROLE_" + rolNombre
+                        );
 
                 // Crear autenticación
                 UsernamePasswordAuthenticationToken autenticacion =
-                    new UsernamePasswordAuthenticationToken(
-                        correo,
-                        null,
-                        Collections.singletonList(autoridad)
-                    );
+                        new UsernamePasswordAuthenticationToken(
+                                usuario.getCorreo(),
+                                null,
+                                Collections.singletonList(autoridad)
+                        );
 
                 SecurityContextHolder.getContext()
-                    .setAuthentication(autenticacion);
+                        .setAuthentication(autenticacion);
             }
-
-        } catch (Exception e) {
-
-            // Si el token es inválido, no autenticar al usuario
-            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
