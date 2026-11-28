@@ -95,7 +95,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (Boolean.TRUE.equals(usuario.getActivo())
                     && usuario.getRol() != null
                     && usuario.getRol().getNombre() != null) {
+                
+                // Verificar si el usuario debe cambiar su contraseña
+                if (Boolean.TRUE.equals(usuario.getDebeCambiarPassword())) {
 
+                    String ruta = request.getServletPath();
+
+                    boolean esCambioPassword =
+                            ruta.equals("/api/auth/cambiar-password")
+                            && request.getMethod().equals("PATCH");
+
+                    boolean esPreflight =
+                            request.getMethod().equals("OPTIONS");
+
+                    if (!esCambioPassword && !esPreflight) {
+
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json");
+                        response.setCharacterEncoding("UTF-8");
+
+                        response.getWriter().write(
+                                "{\"estado\":403,"
+                                + "\"error\":\"Forbidden\","
+                                + "\"mensaje\":\"Debes cambiar tu contraseña antes de utilizar el sistema.\"}"
+                        );
+
+                        return;
+                    }
+                }
+                
                 // Obtener el rol actual desde MySQL
                 String rolNombre = usuario.getRol()
                         .getNombre()

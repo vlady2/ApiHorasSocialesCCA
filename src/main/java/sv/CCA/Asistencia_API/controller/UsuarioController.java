@@ -2,6 +2,9 @@ package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import sv.CCA.Asistencia_API.repository.UsuarioRepository;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
@@ -22,20 +25,25 @@ import sv.CCA.Asistencia_API.service.UsuarioService;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final UsuarioRepository usuarioRepository;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService,
+        UsuarioRepository usuarioRepository
+    ) {
         this.usuarioService = usuarioService;
+        this.usuarioRepository = usuarioRepository;
     }
-
+    
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @GetMapping
     public List<UsuarioResponse> listar() {
         return usuarioService.listar().stream().map(this::convertirRespuesta).toList();
     }
 
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioResponse> buscarPorId(@PathVariable Long id) {
         Usuario usuario = usuarioService.buscarPorId(id);
@@ -45,6 +53,7 @@ public class UsuarioController {
         return ResponseEntity.ok(convertirRespuesta(usuario));
     }
 
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PostMapping
     public ResponseEntity<UsuarioResponse> guardar(@Valid @RequestBody RegistroUsuarioRequest solicitud) {
         Usuario usuario = usuarioService.guardar(solicitud);
@@ -70,7 +79,35 @@ public class UsuarioController {
     @PutMapping("/{id}")
     public ResponseEntity<UsuarioResponse> actualizar(
             @PathVariable Long id,
-            @Valid @RequestBody ActualizarUsuarioRequest solicitud) {
+            @Valid @RequestBody ActualizarUsuarioRequest solicitud,
+            Authentication authentication) {
+
+        // Obtener el correo del usuario autenticado
+        String correoUsuario = authentication.getName();
+
+        // Verificar si el usuario que inició sesión existe
+        Usuario usuarioAutenticado = usuarioRepository
+                .findByCorreo(correoUsuario)
+                .orElseThrow(() -> new RuntimeException(
+                        "No se encontró el usuario autenticado."));
+
+        // Verificar si está modificando su propia información
+        boolean esPropietario =
+                usuarioAutenticado.getId().equals(id);
+
+        // Verificar si tiene permisos administrativos
+        boolean esAdministrador = authentication.getAuthorities()
+                .stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(rol ->
+                        rol.equals("ROLE_DIRECTOR")
+                        || rol.equals("ROLE_SUBDIRECTOR"));
+
+        // Si no es propietario ni administrador, denegar
+        if (!esPropietario && !esAdministrador) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "No tienes permisos para modificar los datos de este usuario.");
+        }
 
         Usuario usuario = usuarioService.actualizar(id, solicitud);
 
@@ -81,6 +118,7 @@ public class UsuarioController {
         return ResponseEntity.ok(convertirRespuesta(usuario));
     }
 
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PatchMapping("/{id}/desactivar")
     public ResponseEntity<UsuarioResponse> desactivar(@PathVariable Long id) {
 
@@ -93,6 +131,7 @@ public class UsuarioController {
         return ResponseEntity.ok(convertirRespuesta(usuario));
     }
 
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PatchMapping("/{id}/activar")
     public ResponseEntity<UsuarioResponse> activar(@PathVariable Long id) {
 
