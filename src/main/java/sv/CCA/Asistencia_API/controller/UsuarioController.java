@@ -2,6 +2,7 @@ package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
 
+import sv.CCA.Asistencia_API.dto.CambiarRolRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import sv.CCA.Asistencia_API.repository.UsuarioRepository;
@@ -55,9 +56,14 @@ public class UsuarioController {
 
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PostMapping
-    public ResponseEntity<UsuarioResponse> guardar(@Valid @RequestBody RegistroUsuarioRequest solicitud) {
-        Usuario usuario = usuarioService.guardar(solicitud);
-        return ResponseEntity.status(HttpStatus.CREATED).body(convertirRespuesta(usuario));
+    public ResponseEntity<UsuarioResponse> guardar(
+            @Valid @RequestBody RegistroUsuarioRequest solicitud,
+            Authentication authentication) {
+
+        Usuario usuario = usuarioService.guardar(solicitud, authentication);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(convertirRespuesta(usuario));
     }
 
     private UsuarioResponse convertirRespuesta(Usuario usuario) {
@@ -110,6 +116,23 @@ public class UsuarioController {
         }
 
         Usuario usuario = usuarioService.actualizar(id, solicitud);
+
+        if (usuario == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertirRespuesta(usuario));
+    }
+
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
+    @PatchMapping("/{id}/rol")
+    public ResponseEntity<UsuarioResponse> cambiarRol(
+            @PathVariable Long id,
+            @Valid @RequestBody CambiarRolRequest solicitud,
+            Authentication authentication) {
+
+        Usuario usuario = usuarioService.cambiarRol(
+                id, solicitud, authentication);
 
         if (usuario == null) {
             return ResponseEntity.notFound().build();

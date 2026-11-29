@@ -2,6 +2,7 @@ package sv.CCA.Asistencia_API.exception;
 
 import java.time.LocalDateTime;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -86,6 +87,15 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+        public ResponseEntity<ErrorResponse> manejarAccesoDenegado(
+                AccessDeniedException ex) {
+
+        return crearRespuesta(
+                HttpStatus.FORBIDDEN,
+                ex.getMessage()
+        );
+        }
     // Método para construir las respuestas
     private ResponseEntity<ErrorResponse> crearRespuesta(
             HttpStatus estado, String mensaje) {
@@ -108,5 +118,4 @@ public class GlobalExceptionHandler {
             LocalDateTime fecha
     ) {
     }
-
 }

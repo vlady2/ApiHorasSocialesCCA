@@ -3,6 +3,9 @@ package sv.CCA.Asistencia_API.service;
 import java.util.List;
 import java.util.Locale;
 
+import sv.CCA.Asistencia_API.dto.CambiarRolRequest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,29 +43,89 @@ public class UsuarioService {
     }
 
     @Transactional
-    public Usuario guardar(RegistroUsuarioRequest solicitud) {
-        String correo = solicitud.correo().trim().toLowerCase(Locale.ROOT);
+    public Usuario guardar(
+            RegistroUsuarioRequest solicitud,
+            Authentication authentication) {
 
-        if (usuarioRepository.existsByCorreo(correo)) {
-            throw new IllegalArgumentException("El correo ya está registrado.");
+        // Verificar el rol del usuario que realiza el registro
+        boolean esDirector = authentication.getAuthorities()
+                .stream()
+                .anyMatch(autoridad ->
+                        autoridad.getAuthority().equals("ROLE_DIRECTOR"));
+
+        boolean esSubdirector = authentication.getAuthorities()
+                .stream()
+                .anyMatch(autoridad ->
+                        autoridad.getAuthority().equals("ROLE_SUBDIRECTOR"));
+
+        // Verificar que tenga permisos para registrar usuarios
+        if (!esDirector && !esSubdirector) {
+            throw new AccessDeniedException(
+                    "No tienes permisos para registrar usuarios.");
         }
 
+        // Verificar que el rol solicitado exista
+        Rol rol = rolRepository.findById(solicitud.rolId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El rol seleccionado no existe."));
+
+        String nombreRol = rol.getNombre()
+                .trim().toUpperCase(Locale.ROOT);
+
+        // Verificar que el rol solicitado sea válido
+        if (!nombreRol.equals("DIRECTOR")
+                && !nombreRol.equals("SUBDIRECTOR")
+                && !nombreRol.equals("DOCENTE")
+                && !nombreRol.equals("SECRETARIA")) {
+
+            throw new IllegalArgumentException(
+                    "El rol seleccionado no está permitido.");
+        }
+
+        // El subdirector no puede crear directores
+        if (esSubdirector && nombreRol.equals("DIRECTOR")) {
+            throw new AccessDeniedException(
+                    "El subdirector no tiene permisos para crear directores.");
+        }
+
+        // Normalizar correo
+        String correo = solicitud.correo()
+                .trim().toLowerCase(Locale.ROOT);
+
+        // Verificar correo duplicado
+        if (usuarioRepository.existsByCorreo(correo)) {
+            throw new IllegalArgumentException(
+                    "El correo ya está registrado.");
+        }
+
+        // Verificar DUI duplicado
         if (solicitud.dui() != null && !solicitud.dui().isBlank()
                 && usuarioRepository.existsByDui(solicitud.dui().trim())) {
-            throw new IllegalArgumentException("El DUI ya está registrado.");
+
+            throw new IllegalArgumentException(
+                    "El DUI ya está registrado.");
         }
 
-        Rol rol = rolRepository.findById(solicitud.rolId())
-                .orElseThrow(() -> new IllegalArgumentException("El rol seleccionado no existe."));
-
+        // Crear usuario
         Usuario usuario = new Usuario();
+
         usuario.setRol(rol);
-        usuario.setDui(solicitud.dui() == null || solicitud.dui().isBlank() ? null : solicitud.dui().trim());
+
+        usuario.setDui(
+                solicitud.dui() == null || solicitud.dui().isBlank()
+                        ? null
+                        : solicitud.dui().trim()
+        );
+
         usuario.setNombres(solicitud.nombres().trim());
         usuario.setApellidos(solicitud.apellidos().trim());
         usuario.setCorreo(correo);
         usuario.setTelefono(solicitud.telefono());
-        usuario.setPasswordHash(passwordEncoder.encode(solicitud.password()));
+
+        usuario.setPasswordHash(
+                passwordEncoder.encode(solicitud.password())
+        );
+
         usuario.setActivo(true);
         usuario.setDebeCambiarPassword(true);
 
@@ -101,6 +164,80 @@ public class UsuarioService {
                         ? null
                         : solicitud.telefono().trim()
         );
+
+        return usuarioRepository.save(usuario);
+    }
+
+    @Transactional
+    public Usuario cambiarRol(
+            Long id,
+            CambiarRolRequest solicitud,
+            Authentication authentication) {
+
+        // Obtener el usuario que se desea modificar
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElse(null);
+
+        if (usuario == null) {
+            return null;
+        }
+
+        // Obtener el ID del usuario autenticado
+        String correo = authentication.getName();
+
+        Usuario usuarioAutenticado = usuarioRepository
+                .findByCorreo(correo)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró el usuario autenticado."));
+
+        // Evitar que alguien cambie su propio rol
+        if (usuarioAutenticado.getId().equals(id)) {
+            throw new AccessDeniedException(
+                    "No puedes modificar tu propio rol.");
+        }
+
+        // Verificar los permisos del usuario autenticado
+        boolean esDirector = authentication.getAuthorities()
+                .stream()
+                .anyMatch(autoridad ->
+                        autoridad.getAuthority().equals("ROLE_DIRECTOR"));
+
+        boolean esSubdirector = authentication.getAuthorities()
+                .stream()
+                .anyMatch(autoridad ->
+                        autoridad.getAuthority().equals("ROLE_SUBDIRECTOR"));
+
+        if (!esDirector && !esSubdirector) {
+            throw new AccessDeniedException(
+                    "No tienes permisos para cambiar roles.");
+        }
+
+        // Buscar el nuevo rol
+        Rol nuevoRol = rolRepository.findById(solicitud.rolId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El rol seleccionado no existe."));
+
+        String nombreRol = nuevoRol.getNombre()
+                .trim().toUpperCase(Locale.ROOT);
+
+        // Verificar que sea uno de los roles permitidos
+        if (!nombreRol.equals("DIRECTOR")
+                && !nombreRol.equals("SUBDIRECTOR")
+                && !nombreRol.equals("DOCENTE")
+                && !nombreRol.equals("SECRETARIA")) {
+
+            throw new IllegalArgumentException(
+                    "El rol seleccionado no está permitido.");
+        }
+
+        // El subdirector no puede asignar el rol DIRECTOR
+        if (esSubdirector && nombreRol.equals("DIRECTOR")) {
+            throw new AccessDeniedException(
+                    "El subdirector no puede asignar el rol DIRECTOR.");
+        }
+
+        // Actualizar el rol
+        usuario.setRol(nuevoRol);
 
         return usuarioRepository.save(usuario);
     }
