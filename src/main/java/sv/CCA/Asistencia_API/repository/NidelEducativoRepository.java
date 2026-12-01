@@ -7,4 +7,5 @@ import sv.CCA.Asistencia_API.entity.NivelEducativo;
 @Repository
 public interface NidelEducativoRepository extends JpaRepository<NivelEducativo, Long> {
     boolean existsByNombre(String nombre);
+    boolean existsByNombreAndIdNot(String nombre, Long id);
 }

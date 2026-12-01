@@ -40,7 +40,27 @@ public class NivelEducativoService {
         NivelEducativo pNivel = new NivelEducativo();
         pNivel.setNombre(nombre);
         pNivel.setDescripcion(solicitud.descripcion());
-        
+
+        return nivelEducativoRepository.save(pNivel);
+    }
+
+    @Transactional
+    public NivelEducativo actualizar(Long id, RegistroNivelEducativoRequest solicitud) {
+
+        NivelEducativo pNivel = buscarPorId(id);
+
+        if (pNivel == null) {
+            return null;
+        }
+
+        String nombre = solicitud.nombre().trim().toLowerCase(Locale.ROOT);
+
+        if (nivelEducativoRepository.existsByNombreAndIdNot(nombre, id)) {
+            throw new IllegalArgumentException("El nombre ya esta registrado.");
+        }
+
+        pNivel.setNombre(nombre);
+        pNivel.setDescripcion(solicitud.descripcion());
 
         return nivelEducativoRepository.save(pNivel);
     }

@@ -7,5 +7,12 @@ import sv.CCA.Asistencia_API.entity.Seccion;
 
 @Repository
 public interface SeccionRepository extends JpaRepository<Seccion, Long> {
-    boolean existsByGrado(String Grado);
+
+    boolean existsByNivelEducativo_IdAndGradoIgnoreCaseAndNombreIgnoreCase(
+        Long nivelEducativoId, String grado, String nombre
+    );
+
+    boolean existsByNivelEducativo_IdAndGradoIgnoreCaseAndNombreIgnoreCaseAndIdNot(
+        Long nivelEducativoId, String grado, String nombre, Long id
+    );
 }
