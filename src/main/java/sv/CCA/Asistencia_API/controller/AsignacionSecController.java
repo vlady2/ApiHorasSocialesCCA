@@ -2,61 +2,131 @@ package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
 
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
-import sv.CCA.Asistencia_API.dto.AsignacionSecResponse;
+import jakarta.validation.Valid;
+
 import sv.CCA.Asistencia_API.dto.RegistroAsignacionSecRequest;
+import sv.CCA.Asistencia_API.dto.AsignacionSecResponse;
 import sv.CCA.Asistencia_API.entity.AsignacionSec;
 import sv.CCA.Asistencia_API.service.AsignacionSecService;
 
 @RestController
-@RequestMapping("/api/AsignacionSeccion")
+@RequestMapping("/api/asignacionesSeccion")
 public class AsignacionSecController {
 
-    private final AsignacionSecService asignacionSecService;
+    private final AsignacionSecService asignacionService;
 
-    public AsignacionSecController(AsignacionSecService asignacionSecService) {
-        this.asignacionSecService = asignacionSecService;
+    public AsignacionSecController(AsignacionSecService asignacionService) {
+        this.asignacionService = asignacionService;
     }
 
+    // LISTAR ASIGNACIONES
     @GetMapping
-    public List<AsignacionSecResponse> listar() {
-        return asignacionSecService.listar().stream().map(this::convertirRespuesta).toList();
+    public ResponseEntity<List<AsignacionSecResponse>> listar() {
+
+        List<AsignacionSecResponse> respuesta =
+            asignacionService.listar()
+                .stream()
+                .map(this::convertirResponse)
+                .toList();
+
+        return ResponseEntity.ok(respuesta);
     }
 
+    // BUSCAR ASIGNACION POR ID
     @GetMapping("/{id}")
-    public ResponseEntity<AsignacionSecResponse> buscarPorId(@PathVariable Long id) {
-        AsignacionSec asignacionSec = asignacionSecService.buscarPorId(id);
-        if (asignacionSec == null) {
+    public ResponseEntity<AsignacionSecResponse> buscarPorId(
+            @PathVariable Long id) {
+
+        AsignacionSec asignacion = asignacionService.buscarPorId(id);
+
+        if (asignacion == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(convertirRespuesta(asignacionSec));
+
+        return ResponseEntity.ok(convertirResponse(asignacion));
     }
 
+    // REGISTRAR ASIGNACION
     @PostMapping
-    public ResponseEntity<AsignacionSecResponse> guardar(@Valid @RequestBody RegistroAsignacionSecRequest solicitud) {
-        AsignacionSec asignacionSec = asignacionSecService.guardar(solicitud);
-        return ResponseEntity.status(HttpStatus.CREATED).body(convertirRespuesta(asignacionSec));
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
+    public ResponseEntity<AsignacionSecResponse> guardar(
+            @Valid @RequestBody RegistroAsignacionSecRequest solicitud) {
+
+        AsignacionSec asignacion = asignacionService.guardar(solicitud);
+
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
+            .body(convertirResponse(asignacion));
     }
 
-    private AsignacionSecResponse convertirRespuesta(AsignacionSec asignacionSec) {
+    // ACTUALIZAR ASIGNACION
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
+    public ResponseEntity<AsignacionSecResponse> actualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody RegistroAsignacionSecRequest solicitud) {
+
+        AsignacionSec asignacion =
+            asignacionService.actualizar(id, solicitud);
+
+        if (asignacion == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertirResponse(asignacion));
+    }
+
+    // DESACTIVAR ASIGNACION
+    @PatchMapping("/{id}/desactivar")
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
+    public ResponseEntity<AsignacionSecResponse> desactivar(
+            @PathVariable Long id) {
+
+        AsignacionSec asignacion = asignacionService.desactivar(id);
+
+        if (asignacion == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertirResponse(asignacion));
+    }
+
+    // ACTIVAR ASIGNACION
+    @PatchMapping("/{id}/activar")
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
+    public ResponseEntity<AsignacionSecResponse> activar(
+            @PathVariable Long id) {
+
+        AsignacionSec asignacion = asignacionService.activar(id);
+
+        if (asignacion == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertirResponse(asignacion));
+    }
+
+    // CONVERTIR ENTIDAD A RESPONSE
+    private AsignacionSecResponse convertirResponse(
+            AsignacionSec asignacion) {
+
         return new AsignacionSecResponse(
-            asignacionSec.getId(),
-            asignacionSec.getUsuario().getId(),
-            asignacionSec.getUsuario().getNombreCompleto(),
-            asignacionSec.getSeccion().getId(),
-            asignacionSec.getSeccion().getNombre(),
-            asignacionSec.getPEscolar().getId(),
-            asignacionSec.getFechaAsg(),
-            asignacionSec.getActivo()
+            asignacion.getId(),
+            asignacion.getUsuario().getId(),
+            asignacion.getUsuario().getNombres() + " "
+                + asignacion.getUsuario().getApellidos(),
+            asignacion.getSeccion().getId(),
+            asignacion.getSeccion().getNombre(),
+            asignacion.getSeccion().getGrado(),
+            asignacion.getPeriodo().getId(),
+            asignacion.getPeriodo().getNombre(),
+            asignacion.getFechaAsignacion(),
+            Boolean.TRUE.equals(asignacion.getActivo())
         );
     }
 }

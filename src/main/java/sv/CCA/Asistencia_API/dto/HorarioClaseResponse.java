@@ -1,19 +1,20 @@
 package sv.CCA.Asistencia_API.dto;
 
-import java.time.LocalDate;
 import java.time.LocalTime;
 
 public record HorarioClaseResponse(
+
     Long id,
-    Long seccionid,
+    Long seccionId,
     String seccion,
-    Long periodoid,
-    LocalDate periodo,
-    Long ofertaid,
-    String tSesion,
-    String dia,
-    LocalTime horaI,
-    LocalTime horaF,
+    Long periodoId,
+    String periodo,
+    Long ofertaId,
+    String asignatura,
+    String tipoSesion,
+    Integer diaSemana,
+    LocalTime horaInicio,
+    LocalTime horaFin,
     boolean activo
-) {
-}
+
+) {}

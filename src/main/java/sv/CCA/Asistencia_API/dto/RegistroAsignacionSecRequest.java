@@ -1,19 +1,16 @@
 package sv.CCA.Asistencia_API.dto;
 
-import java.time.LocalDateTime;
-
 import jakarta.validation.constraints.NotNull;
 
 public record RegistroAsignacionSecRequest(
-    LocalDateTime fechaAsignacion,
-    
-    @NotNull(message = "Debe seleccionar un profesor")
+
+    @NotNull(message = "Debe seleccionar un docente")
     Long usuarioId,
 
-    @NotNull(message = "Debe seleccionar una seccion")
+    @NotNull(message = "Debe seleccionar una sección")
     Long seccionId,
 
-    @NotNull(message = "Debe seleccionar un periodo escolar")
+    @NotNull(message = "Debe seleccionar un período escolar")
     Long periodoId
-) {
-}
+
+) {}
