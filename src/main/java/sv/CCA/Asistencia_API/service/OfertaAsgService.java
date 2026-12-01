@@ -21,46 +21,201 @@ public class OfertaAsgService {
     private final OfertaAsgRepository ofertaAsgRepository;
     private final AsignaturaRepository asignaturaRepository;
     private final SeccionRepository seccionRepository;
-    private final PeriodoEscolarRepository pEscolarRepository;
+    private final PeriodoEscolarRepository periodoEscolarRepository;
 
-    public OfertaAsgService(OfertaAsgRepository ofertaAsgRepository,
-                            AsignaturaRepository asignaturaRepository,
-                            SeccionRepository seccionRepository,
-                            PeriodoEscolarRepository pEscolarRepository) {
+    public OfertaAsgService(
+            OfertaAsgRepository ofertaAsgRepository,
+            AsignaturaRepository asignaturaRepository,
+            SeccionRepository seccionRepository,
+            PeriodoEscolarRepository periodoEscolarRepository) {
+
         this.ofertaAsgRepository = ofertaAsgRepository;
         this.asignaturaRepository = asignaturaRepository;
         this.seccionRepository = seccionRepository;
-        this.pEscolarRepository = pEscolarRepository;
+        this.periodoEscolarRepository = periodoEscolarRepository;
     }
 
+    // Listar todas las ofertas
     @Transactional(readOnly = true)
     public List<OfertaAsg> listar() {
         return ofertaAsgRepository.findAll();
     }
 
+    // Buscar una oferta por ID
     @Transactional(readOnly = true)
     public OfertaAsg buscarPorId(Long id) {
         return ofertaAsgRepository.findById(id).orElse(null);
     }
 
+    // Registrar una oferta
     @Transactional
     public OfertaAsg guardar(RegistroOfertaAsgRequest solicitud) {
-        
-        Asignatura asignatura = asignaturaRepository.findById(solicitud.asignaturaId())
-                .orElseThrow(() -> new IllegalArgumentException("La asignatura seleccionado no existe."));
 
-        Seccion seccion = seccionRepository.findById(solicitud.seccionId())
-                .orElseThrow(() -> new IllegalArgumentException("La seccion seleccionado no existe."));
+        Asignatura asignatura = buscarAsignatura(solicitud.asignaturaId());
+        Seccion seccion = buscarSeccion(solicitud.seccionId());
+        PeriodoEscolar periodo = buscarPeriodo(solicitud.periodoId());
 
-        PeriodoEscolar pEscolar = pEscolarRepository.findById(solicitud.periodoId())
-                .orElseThrow(() -> new IllegalArgumentException("El periodo seleccionado no existe."));
+        validarEntidadesActivas(asignatura, seccion, periodo);
 
-        OfertaAsg ofertaAsg = new OfertaAsg();
-        ofertaAsg.setAsignatura(asignatura);;
-        ofertaAsg.setASeccion(seccion);;
-        ofertaAsg.setPEscolar(pEscolar);;
-        ofertaAsg.setActiva(true);
+        validarOfertaDuplicada(
+            solicitud.asignaturaId(),
+            solicitud.seccionId(),
+            solicitud.periodoId()
+        );
 
-        return ofertaAsgRepository.save(ofertaAsg);
+        OfertaAsg oferta = new OfertaAsg();
+        oferta.setAsignatura(asignatura);
+        oferta.setSeccion(seccion);
+        oferta.setPeriodo(periodo);
+        oferta.setActiva(true);
+
+        return ofertaAsgRepository.save(oferta);
+    }
+
+    // Actualizar una oferta
+    @Transactional
+    public OfertaAsg actualizar(Long id, RegistroOfertaAsgRequest solicitud) {
+
+        OfertaAsg oferta = buscarPorId(id);
+
+        if (oferta == null) {
+            return null;
+        }
+
+        Asignatura asignatura = buscarAsignatura(solicitud.asignaturaId());
+        Seccion seccion = buscarSeccion(solicitud.seccionId());
+        PeriodoEscolar periodo = buscarPeriodo(solicitud.periodoId());
+
+        validarEntidadesActivas(asignatura, seccion, periodo);
+
+        boolean duplicada =
+            ofertaAsgRepository
+                .existsByAsignatura_IdAndSeccion_IdAndPeriodo_IdAndIdNot(
+                    solicitud.asignaturaId(),
+                    solicitud.seccionId(),
+                    solicitud.periodoId(),
+                    id
+                );
+
+        if (duplicada) {
+            throw new IllegalArgumentException(
+                "Ya existe una oferta con esa asignatura, sección y período escolar."
+            );
+        }
+
+        oferta.setAsignatura(asignatura);
+        oferta.setSeccion(seccion);
+        oferta.setPeriodo(periodo);
+
+        return ofertaAsgRepository.save(oferta);
+    }
+
+    // Desactivar una oferta
+    @Transactional
+    public OfertaAsg desactivar(Long id) {
+
+        OfertaAsg oferta = buscarPorId(id);
+
+        if (oferta == null) {
+            return null;
+        }
+
+        oferta.setActiva(false);
+
+        return ofertaAsgRepository.save(oferta);
+    }
+
+    // Activar una oferta
+    @Transactional
+    public OfertaAsg activar(Long id) {
+
+        OfertaAsg oferta = buscarPorId(id);
+
+        if (oferta == null) {
+            return null;
+        }
+
+        validarEntidadesActivas(
+            oferta.getAsignatura(),
+            oferta.getSeccion(),
+            oferta.getPeriodo()
+        );
+
+        oferta.setActiva(true);
+
+        return ofertaAsgRepository.save(oferta);
+    }
+
+    // Buscar y validar que exista la asignatura
+    private Asignatura buscarAsignatura(Long id) {
+
+        return asignaturaRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "La asignatura seleccionada no existe."
+            ));
+    }
+
+    // Buscar y validar que exista la sección
+    private Seccion buscarSeccion(Long id) {
+
+        return seccionRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "La sección seleccionada no existe."
+            ));
+    }
+
+    // Buscar y validar que exista el período
+    private PeriodoEscolar buscarPeriodo(Long id) {
+
+        return periodoEscolarRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "El período escolar seleccionado no existe."
+            ));
+    }
+
+    // Validar que las entidades relacionadas estén activas
+    private void validarEntidadesActivas(
+            Asignatura asignatura,
+            Seccion seccion,
+            PeriodoEscolar periodo) {
+
+        if (!Boolean.TRUE.equals(asignatura.getActiva())) {
+            throw new IllegalArgumentException(
+                "No se puede utilizar una asignatura inactiva."
+            );
+        }
+
+        if (!Boolean.TRUE.equals(seccion.getActivo())) {
+            throw new IllegalArgumentException(
+                "No se puede utilizar una sección inactiva."
+            );
+        }
+
+        if (!Boolean.TRUE.equals(periodo.getActivo())) {
+            throw new IllegalArgumentException(
+                "No se puede utilizar un período escolar inactivo."
+            );
+        }
+    }
+
+    // Validar que no exista una combinación duplicada
+    private void validarOfertaDuplicada(
+            Long asignaturaId,
+            Long seccionId,
+            Long periodoId) {
+
+        boolean existe =
+            ofertaAsgRepository
+                .existsByAsignatura_IdAndSeccion_IdAndPeriodo_Id(
+                    asignaturaId,
+                    seccionId,
+                    periodoId
+                );
+
+        if (existe) {
+            throw new IllegalArgumentException(
+                "Ya existe una oferta con esa asignatura, sección y período escolar."
+            );
+        }
     }
 }

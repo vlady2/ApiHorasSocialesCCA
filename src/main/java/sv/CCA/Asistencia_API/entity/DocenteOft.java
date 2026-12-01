@@ -1,6 +1,6 @@
 package sv.CCA.Asistencia_API.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,8 +29,8 @@ public class DocenteOft {
     @JoinColumn(name = "oferta_id", nullable = false)
     private OfertaAsg oferta;
 
-    @Column(name = "fecha_asignacion")
-    private LocalDateTime fechaAsignacion;
+    @Column(name = "fecha_asignacion", nullable = false)
+    private LocalDate fechaAsignacion;
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
@@ -40,12 +40,24 @@ public class DocenteOft {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
     public Usuario getUsuario() { return usuario; }
-    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
-    public OfertaAsg getOfertaAsg() { return oferta; }
-    public void setOfertaAsg(OfertaAsg ofertaAsg) { this.oferta = ofertaAsg; }
-    public LocalDateTime getFechaAsig() { return fechaAsignacion; }
-    public void setFechaAsg(LocalDateTime fechaAsg) { this.fechaAsignacion = fechaAsg; }
+    public void setUsuario(Usuario usuario) {
+        this.usuario = usuario;
+    }
+
+    public OfertaAsg getOferta() { return oferta; }
+    public void setOferta(OfertaAsg oferta) {
+        this.oferta = oferta;
+    }
+
+    public LocalDate getFechaAsignacion() { return fechaAsignacion; }
+    public void setFechaAsignacion(LocalDate fechaAsignacion) {
+        this.fechaAsignacion = fechaAsignacion;
+    }
+
     public Boolean getActivo() { return activo; }
-    public void setActivo(Boolean activo) { this.activo = activo; }
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
+    }
 }

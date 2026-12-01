@@ -1,6 +1,8 @@
+
 package sv.CCA.Asistencia_API.service;
 
 import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,12 +31,90 @@ public class PeriodoEscolarService {
 
     @Transactional
     public PeriodoEscolar guardar(RegistroPeriodoEscolarRequest solicitud) {
-        PeriodoEscolar pPeriodo = new PeriodoEscolar();
-        pPeriodo.setFechaInicio(solicitud.fechaInicio());
-        pPeriodo.setFechaFin(solicitud.fechaFin());
-        pPeriodo.setActivo(true);
-        pPeriodo.setCreadoEn(solicitud.creadoEn());
 
-        return periodoEscolarRepository.save(pPeriodo);
+        String nombre = solicitud.nombre().trim();
+
+        validarFechas(solicitud);
+
+        if (periodoEscolarRepository.existsByNombreIgnoreCase(nombre)) {
+            throw new IllegalArgumentException(
+                "Ya existe un periodo escolar con ese nombre."
+            );
+        }
+
+        PeriodoEscolar periodo = new PeriodoEscolar();
+
+        periodo.setNombre(nombre);
+        periodo.setFechaInicio(solicitud.fechaInicio());
+        periodo.setFechaFin(solicitud.fechaFin());
+        periodo.setActivo(true);
+
+        return periodoEscolarRepository.save(periodo);
+    }
+
+    @Transactional
+    public PeriodoEscolar actualizar(Long id, RegistroPeriodoEscolarRequest solicitud) {
+
+        PeriodoEscolar periodo = periodoEscolarRepository.findById(id)
+                .orElse(null);
+
+        if (periodo == null) {
+            return null;
+        }
+
+        String nombre = solicitud.nombre().trim();
+
+        validarFechas(solicitud);
+
+        if (periodoEscolarRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
+            throw new IllegalArgumentException(
+                "Ya existe otro periodo escolar con ese nombre."
+            );
+        }
+
+        periodo.setNombre(nombre);
+        periodo.setFechaInicio(solicitud.fechaInicio());
+        periodo.setFechaFin(solicitud.fechaFin());
+
+        return periodoEscolarRepository.save(periodo);
+    }
+
+    @Transactional
+    public PeriodoEscolar desactivar(Long id) {
+
+        PeriodoEscolar periodo = periodoEscolarRepository.findById(id)
+                .orElse(null);
+
+        if (periodo == null) {
+            return null;
+        }
+
+        periodo.setActivo(false);
+
+        return periodoEscolarRepository.save(periodo);
+    }
+
+    @Transactional
+    public PeriodoEscolar activar(Long id) {
+
+        PeriodoEscolar periodo = periodoEscolarRepository.findById(id)
+                .orElse(null);
+
+        if (periodo == null) {
+            return null;
+        }
+
+        periodo.setActivo(true);
+
+        return periodoEscolarRepository.save(periodo);
+    }
+
+    private void validarFechas(RegistroPeriodoEscolarRequest solicitud) {
+
+        if (solicitud.fechaFin().isBefore(solicitud.fechaInicio())) {
+            throw new IllegalArgumentException(
+                "La fecha de fin no puede ser anterior a la fecha de inicio."
+            );
+        }
     }
 }

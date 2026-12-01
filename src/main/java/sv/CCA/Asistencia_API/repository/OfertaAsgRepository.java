@@ -7,4 +7,17 @@ import sv.CCA.Asistencia_API.entity.OfertaAsg;
 
 @Repository
 public interface OfertaAsgRepository extends JpaRepository<OfertaAsg, Long> {
+
+    boolean existsByAsignatura_IdAndSeccion_IdAndPeriodo_Id(
+        Long asignaturaId,
+        Long seccionId,
+        Long periodoId
+    );
+
+    boolean existsByAsignatura_IdAndSeccion_IdAndPeriodo_IdAndIdNot(
+        Long asignaturaId,
+        Long seccionId,
+        Long periodoId,
+        Long id
+    );
 }

@@ -13,15 +13,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import sv.CCA.Asistencia_API.dto.ConfNotificacionResponse;
-import sv.CCA.Asistencia_API.dto.MatriculaResponse;
-import sv.CCA.Asistencia_API.dto.NotificacionResponse;
 import sv.CCA.Asistencia_API.dto.RegistroConfNotificacionRequest;
-import sv.CCA.Asistencia_API.dto.RegistroMatriculaRequest;
-import sv.CCA.Asistencia_API.dto.RegistroNotificacionRequest;
 import sv.CCA.Asistencia_API.entity.ConfNotificacion;
-import sv.CCA.Asistencia_API.entity.Matricula;
 import sv.CCA.Asistencia_API.service.ConfNotificacionService;
-import sv.CCA.Asistencia_API.service.MatriculaService;
 
 @RestController
 @RequestMapping("/api/ConfiguracionNotificacion")

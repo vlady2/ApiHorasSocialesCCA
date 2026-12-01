@@ -1,13 +1,16 @@
 package sv.CCA.Asistencia_API.dto;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public record DocenteOftResponse(
     Long id,
     Long usuarioId,
-    String usuario,
+    String docente,
     Long ofertaId,
-    LocalDateTime fechaAsignacion,
+    String asignatura,
+    String seccion,
+    Long periodoId,
+    LocalDate fechaAsignacion,
     boolean activo
 ) {
 }

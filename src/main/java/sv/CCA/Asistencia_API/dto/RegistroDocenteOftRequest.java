@@ -1,17 +1,14 @@
 package sv.CCA.Asistencia_API.dto;
 
-import java.time.LocalDateTime;
-
 import jakarta.validation.constraints.NotNull;
 
 public record RegistroDocenteOftRequest(
 
-    LocalDateTime fechaAsignacion,
-    
-    @NotNull(message = "Debe seleccionar un usuario")
+    @NotNull(message = "Debe seleccionar un docente")
     Long usuarioId,
 
-    @NotNull(message = "Debe seleccionar una oferta")
+    @NotNull(message = "Debe seleccionar una oferta de asignatura")
     Long ofertaId
+
 ) {
 }

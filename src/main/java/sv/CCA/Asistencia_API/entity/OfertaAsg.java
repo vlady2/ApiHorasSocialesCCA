@@ -1,3 +1,4 @@
+
 package sv.CCA.Asistencia_API.entity;
 
 import jakarta.persistence.Column;
@@ -29,7 +30,7 @@ public class OfertaAsg {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "periodo_id", nullable = false)
-    private PeriodoEscolar pEscolar;
+    private PeriodoEscolar periodo;
 
     @Column(name = "activa", nullable = false)
     private Boolean activa = true;
@@ -39,12 +40,24 @@ public class OfertaAsg {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
     public Asignatura getAsignatura() { return asignatura; }
-    public void setAsignatura(Asignatura asignatura) { this.asignatura = asignatura; }
+    public void setAsignatura(Asignatura asignatura) {
+        this.asignatura = asignatura;
+    }
+
     public Seccion getSeccion() { return seccion; }
-    public void setASeccion(Seccion seccion) { this.seccion = seccion; }
-    public PeriodoEscolar getPEscolar() { return pEscolar; }
-    public void setPEscolar(PeriodoEscolar pEscolar) { this.pEscolar = pEscolar; }
+    public void setSeccion(Seccion seccion) {
+        this.seccion = seccion;
+    }
+
+    public PeriodoEscolar getPeriodo() { return periodo; }
+    public void setPeriodo(PeriodoEscolar periodo) {
+        this.periodo = periodo;
+    }
+
     public Boolean getActiva() { return activa; }
-    public void setActiva(Boolean activa) { this.activa = activa; }
+    public void setActiva(Boolean activa) {
+        this.activa = activa;
+    }
 }
