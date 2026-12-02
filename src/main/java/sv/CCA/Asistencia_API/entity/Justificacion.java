@@ -2,15 +2,7 @@ package sv.CCA.Asistencia_API.entity;
 
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "justificaciones_asistencia")
@@ -18,7 +10,6 @@ public class Justificacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
     @ManyToOne(fetch = FetchType.EAGER)
@@ -29,26 +20,30 @@ public class Justificacion {
     @JoinColumn(name = "solicitado_por_estudiante_id", nullable = false)
     private Estudiante estudiante;
 
-    @Column(name = "descripcion", nullable = false, length = 500)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "registrado_por_usuario_id", nullable = false)
+    private Usuario registradoPor;
+
+    @Column(nullable = false, length = 500)
     private String descripcion;
 
-    @Column(name = "documento_url", nullable = false, length = 500)
+    @Column(name = "documento_url", length = 500)
     private String documentoUrl;
 
-    @Column(name = "estado", nullable = false)
-    private String estado;
+    @Column(nullable = false, length = 20)
+    private String estado = "PENDIENTE";
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "revisado_por_usuario_id", nullable = false)
-    private Usuario usuario;
+    @JoinColumn(name = "revisado_por_usuario_id")
+    private Usuario revisadoPor;
 
-    @Column(name = "fecha_solicitud", nullable = false)
-    private LocalDateTime fSolicitud;
+    @Column(name = "fecha_solicitud", insertable = false, updatable = false)
+    private LocalDateTime fechaSolicitud;
 
     @Column(name = "fecha_revision")
-    private LocalDateTime fRevicion;
+    private LocalDateTime fechaRevision;
 
-    @Column(name = "observacion_revision", nullable = false, length = 500)
+    @Column(name = "observacion_revision", length = 500)
     private String observacionRevision;
 
     public Justificacion() {
@@ -56,21 +51,37 @@ public class Justificacion {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
     public Asistencia getAsistencia() { return asistencia; }
     public void setAsistencia(Asistencia asistencia) { this.asistencia = asistencia; }
-    public Estudiante getEstudianteSolicita() { return estudiante; }
-    public void setEstudianteSolicita(Estudiante estudiante) { this.estudiante = estudiante; }
+
+    public Estudiante getEstudiante() { return estudiante; }
+    public void setEstudiante(Estudiante estudiante) { this.estudiante = estudiante; }
+
+    public Usuario getRegistradoPor() { return registradoPor; }
+    public void setRegistradoPor(Usuario registradoPor) { this.registradoPor = registradoPor; }
+
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
-    public String getDocURL() { return documentoUrl; }
-    public void setDocURL(String docURL) { this.documentoUrl = docURL; }
+
+    public String getDocumentoUrl() { return documentoUrl; }
+    public void setDocumentoUrl(String documentoUrl) { this.documentoUrl = documentoUrl; }
+
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
-    public Usuario getUsuarioRevisa() { return usuario; }
-    public void setUsuarioRevisa(Usuario usuario) { this.usuario = usuario; }
-    public LocalDateTime getFechaSolicitud() { return fSolicitud; }
-    public LocalDateTime getFechaRevicion() { return fRevicion; }
-    public void setFechaRevicion(LocalDateTime fRevicion) { this.fRevicion = fRevicion; }
-    public String getObservacion() { return observacionRevision; }
-    public void setObservacion(String observacionRevision) { this.observacionRevision = observacionRevision; }
+
+    public Usuario getRevisadoPor() { return revisadoPor; }
+    public void setRevisadoPor(Usuario revisadoPor) { this.revisadoPor = revisadoPor; }
+
+    public LocalDateTime getFechaSolicitud() { return fechaSolicitud; }
+    public LocalDateTime getFechaRevision() { return fechaRevision; }
+
+    public void setFechaRevision(LocalDateTime fechaRevision) {
+        this.fechaRevision = fechaRevision;
+    }
+
+    public String getObservacionRevision() { return observacionRevision; }
+    public void setObservacionRevision(String observacionRevision) {
+        this.observacionRevision = observacionRevision;
+    }
 }

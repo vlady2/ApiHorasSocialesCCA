@@ -3,18 +3,21 @@ package sv.CCA.Asistencia_API.dto;
 import java.time.LocalDateTime;
 
 public record JustificacionResponse(
+
     Long id,
     Long asistenciaId,
-    String asistencia,
     Long estudianteId,
-    String estudiante,
+    String nombreEstudiante,
     String descripcion,
-    String url,
+    String documentoUrl,
     String estado,
-    Long usuarioId,
-    String usuario,
-    LocalDateTime fsolicitud,
-    LocalDateTime fRevicion,
-    String observacion
+    Long registradoPorId,
+    String nombreRegistradoPor,
+    Long revisadoPorId,
+    String nombreRevisadoPor,
+    LocalDateTime fechaSolicitud,
+    LocalDateTime fechaRevision,
+    String observacionRevision
+
 ) {
 }
