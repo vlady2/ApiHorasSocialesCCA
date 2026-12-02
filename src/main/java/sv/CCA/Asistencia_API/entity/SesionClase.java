@@ -1,60 +1,96 @@
+
 package sv.CCA.Asistencia_API.entity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 @Entity
-@Table(name = "sesiones_clase")
+@Table(
+    name = "sesiones_clase",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_sesion",
+            columnNames = {"horario_id", "fecha"}
+        )
+    }
+)
 public class SesionClase {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "horario_id", nullable = false)
-    private HorarioClase horarioid;
+    private HorarioClase horario;
 
-    @Column(name = "fecha", nullable = false)
-    private LocalDateTime fecha;
+    @Column(nullable = false)
+    private LocalDate fecha;
 
     @Column(name = "hora_inicio", nullable = false)
-    private LocalTime horaI;
+    private LocalTime horaInicio;
 
     @Column(name = "hora_fin", nullable = false)
-    private LocalTime horaF;
+    private LocalTime horaFin;
 
-    @Column(name = "estado", nullable = false)
-    private String estado;
+    @Column(nullable = false)
+    private String estado = "PENDIENTE";
 
-    @Column(name = "creada_en", nullable = false)
-    private LocalDateTime creadoEn;
+    @Column(name = "creada_en", insertable = false, updatable = false)
+    private LocalDateTime creadaEn;
 
-    public SesionClase() {
+    public Long getId() {
+        return id;
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public HorarioClase getHorarioClase() { return horarioid; }
-    public void setHorarioClase(HorarioClase hClase) { this.horarioid = hClase; }
-    public LocalDateTime getFecha() { return fecha; }
-    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
-    public LocalTime getHoraInicio() { return horaI; }
-    public void setHoraInicio(LocalTime horaInicio) { this.horaI = horaInicio; }
-    public LocalTime getHoraFin() { return horaF; }
-    public void setHoraFin(LocalTime horaFin) { this.horaF = horaFin; }
-    public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
-    public LocalDateTime getCreadoEn() { return creadoEn; }
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public HorarioClase getHorario() {
+        return horario;
+    }
+
+    public void setHorario(HorarioClase horario) {
+        this.horario = horario;
+    }
+
+    public LocalDate getFecha() {
+        return fecha;
+    }
+
+    public void setFecha(LocalDate fecha) {
+        this.fecha = fecha;
+    }
+
+    public LocalTime getHoraInicio() {
+        return horaInicio;
+    }
+
+    public void setHoraInicio(LocalTime horaInicio) {
+        this.horaInicio = horaInicio;
+    }
+
+    public LocalTime getHoraFin() {
+        return horaFin;
+    }
+
+    public void setHoraFin(LocalTime horaFin) {
+        this.horaFin = horaFin;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
+    public LocalDateTime getCreadaEn() {
+        return creadaEn;
+    }
 }

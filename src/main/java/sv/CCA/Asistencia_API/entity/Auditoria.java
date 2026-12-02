@@ -44,7 +44,7 @@ public class Auditoria {
     @JoinColumn(name = "cambiado_por_usuario_id", nullable = false)
     private Usuario usuario;
 
-    @Column(name = "cambiado_en", nullable = false)
+    @Column(name = "cambiado_en", insertable = false, updatable = false)
     private LocalDateTime cambiadoEn;
 
     public Auditoria() {
