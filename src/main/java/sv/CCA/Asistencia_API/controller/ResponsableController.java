@@ -2,23 +2,20 @@ package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
 
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
 
 import sv.CCA.Asistencia_API.dto.RegistroResponsableRequest;
 import sv.CCA.Asistencia_API.dto.ResponsableResponse;
-import sv.CCA.Asistencia_API.entity.Responsable;
 import sv.CCA.Asistencia_API.service.ResponsableService;
 
 @RestController
 @RequestMapping("/api/responsables")
+@PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
 public class ResponsableController {
 
     private final ResponsableService responsableService;
@@ -27,35 +24,47 @@ public class ResponsableController {
         this.responsableService = responsableService;
     }
 
+    @PostMapping
+    public ResponseEntity<ResponsableResponse> registrar(
+            @Valid @RequestBody RegistroResponsableRequest request) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(responsableService.registrar(request));
+    }
+
     @GetMapping
-    public List<ResponsableResponse> listar() {
-        return responsableService.listar().stream().map(this::convertirRespuesta).toList();
+    public ResponseEntity<List<ResponsableResponse>> listar() {
+
+        return ResponseEntity.ok(responsableService.listar());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ResponsableResponse> buscarPorId(@PathVariable Long id) {
-        Responsable responsable = responsableService.buscarPorId(id);
-        if (responsable == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(convertirRespuesta(responsable));
+    public ResponseEntity<ResponsableResponse> buscarPorId(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(responsableService.buscarPorId(id));
     }
 
-    @PostMapping
-    public ResponseEntity<ResponsableResponse> guardar(@Valid @RequestBody RegistroResponsableRequest solicitud) {
-        Responsable responsable = responsableService.guardar(solicitud);
-        return ResponseEntity.status(HttpStatus.CREATED).body(convertirRespuesta(responsable));
+    @PutMapping("/{id}")
+    public ResponseEntity<ResponsableResponse> actualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody RegistroResponsableRequest request) {
+
+        return ResponseEntity.ok(
+                responsableService.actualizar(id, request));
     }
 
-    private ResponsableResponse convertirRespuesta(Responsable responsable) {
-        return new ResponsableResponse(
-            responsable.getId(),
-            responsable.getNombres(),
-            responsable.getApellidos(),
-            responsable.getParentesco(),
-            responsable.getTelefono(),
-            responsable.getCorreo(),
-            Boolean.TRUE.equals(responsable.getActivo())
-        );
+    @PatchMapping("/{id}/desactivar")
+    public ResponseEntity<ResponsableResponse> desactivar(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(responsableService.desactivar(id));
+    }
+
+    @PatchMapping("/{id}/activar")
+    public ResponseEntity<ResponsableResponse> activar(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(responsableService.activar(id));
     }
 }

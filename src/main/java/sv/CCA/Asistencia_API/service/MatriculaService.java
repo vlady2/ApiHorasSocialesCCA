@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import sv.CCA.Asistencia_API.dto.RegistroMatriculaRequest;
+import sv.CCA.Asistencia_API.dto.MatriculaResponse;
 import sv.CCA.Asistencia_API.entity.Estudiante;
 import sv.CCA.Asistencia_API.entity.Matricula;
 import sv.CCA.Asistencia_API.entity.PeriodoEscolar;
@@ -23,45 +24,270 @@ public class MatriculaService {
     private final SeccionRepository seccionRepository;
     private final PeriodoEscolarRepository periodoEscolarRepository;
 
-    public MatriculaService(MatriculaRepository matriculaRepository,
-                            EstudianteRepository estudianteRepository,
-                            SeccionRepository seccionRepository,
-                            PeriodoEscolarRepository periodoEscolarRepository) {
+    public MatriculaService(
+            MatriculaRepository matriculaRepository,
+            EstudianteRepository estudianteRepository,
+            SeccionRepository seccionRepository,
+            PeriodoEscolarRepository periodoEscolarRepository) {
+
         this.matriculaRepository = matriculaRepository;
         this.estudianteRepository = estudianteRepository;
         this.seccionRepository = seccionRepository;
         this.periodoEscolarRepository = periodoEscolarRepository;
     }
 
-    @Transactional(readOnly = true)
-    public List<Matricula> listar() {
-        return matriculaRepository.findAll();
+    @Transactional
+    public MatriculaResponse registrar(RegistroMatriculaRequest request) {
+
+        Estudiante estudiante = obtenerEstudianteActivo(request.getEstudianteId());
+
+        Seccion seccion = obtenerSeccionActiva(request.getSeccionId());
+
+        PeriodoEscolar periodo = obtenerPeriodoActivo(request.getPeriodoId());
+
+        validarFechaMatricula(request.getFechaMatricula(), periodo);
+
+        validarMatriculaExistente(
+                request.getEstudianteId(),
+                request.getPeriodoId(),
+                null
+        );
+
+        Matricula matricula = new Matricula();
+
+        matricula.setEstudiante(estudiante);
+        matricula.setSeccion(seccion);
+        matricula.setPeriodoEscolar(periodo);
+        matricula.setFechaMatricula(request.getFechaMatricula());
+        matricula.setEstado("ACTIVA");
+
+        matricula = matriculaRepository.save(matricula);
+
+        return convertirResponse(matricula);
     }
 
     @Transactional(readOnly = true)
-    public Matricula buscarPorId(Long id) {
-        return matriculaRepository.findById(id).orElse(null);
+    public List<MatriculaResponse> listar() {
+
+        return matriculaRepository.findAllByOrderByFechaMatriculaDesc()
+                .stream()
+                .map(this::convertirResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MatriculaResponse buscarPorId(Long id) {
+
+        Matricula matricula = obtenerMatricula(id);
+
+        return convertirResponse(matricula);
     }
 
     @Transactional
-    public Matricula guardar(RegistroMatriculaRequest solicitud) {
+    public MatriculaResponse actualizar(Long id, RegistroMatriculaRequest request) {
 
-        Estudiante estudiante = estudianteRepository.findById(solicitud.estudianteId())
-                .orElseThrow(() -> new IllegalArgumentException("El estudiante seleccionado no existe."));
-        
-        Seccion seccion = seccionRepository.findById(solicitud.seccionId())
-                .orElseThrow(() -> new IllegalArgumentException("La seccion seleccionado no existe."));
-        
-        PeriodoEscolar periodoEscolar = periodoEscolarRepository.findById(solicitud.periodoId())
-                .orElseThrow(() -> new IllegalArgumentException("El periodo seleccionado no existe."));
+        Matricula matricula = obtenerMatricula(id);
 
-        Matricula matricula = new Matricula();
-        matricula.setEstudiante(estudiante);;
+        if (!matricula.getEstado().equals("ACTIVA")) {
+            throw new IllegalArgumentException(
+                    "Solo se pueden actualizar matrículas activas");
+        }
+
+        Estudiante estudiante = obtenerEstudianteActivo(request.getEstudianteId());
+
+        Seccion seccion = obtenerSeccionActiva(request.getSeccionId());
+
+        PeriodoEscolar periodo = obtenerPeriodoActivo(request.getPeriodoId());
+
+        validarFechaMatricula(request.getFechaMatricula(), periodo);
+
+        validarMatriculaExistente(
+                request.getEstudianteId(),
+                request.getPeriodoId(),
+                id
+        );
+
+        matricula.setEstudiante(estudiante);
         matricula.setSeccion(seccion);
-        matricula.setPeriodoEscolar(periodoEscolar);
-        matricula.setFechaMatricula(solicitud.fechaMatricula());
-        matricula.setEstado(solicitud.estado());
+        matricula.setPeriodoEscolar(periodo);
+        matricula.setFechaMatricula(request.getFechaMatricula());
 
-        return matriculaRepository.save(matricula);
+        matricula = matriculaRepository.save(matricula);
+
+        return convertirResponse(matricula);
+    }
+
+    @Transactional
+    public MatriculaResponse cambiarEstado(Long id, String nuevoEstado) {
+
+        Matricula matricula = obtenerMatricula(id);
+
+        String estadoActual = matricula.getEstado();
+
+        boolean cambioPermitido =
+                (estadoActual.equals("ACTIVA")
+                        && (nuevoEstado.equals("RETIRADA")
+                        || nuevoEstado.equals("FINALIZADA")))
+                ||
+                (estadoActual.equals("RETIRADA")
+                        && nuevoEstado.equals("FINALIZADA"));
+
+        if (!cambioPermitido) {
+            throw new IllegalArgumentException(
+                    "No se permite cambiar el estado de "
+                    + estadoActual + " a " + nuevoEstado);
+        }
+
+        matricula.setEstado(nuevoEstado);
+
+        matricula = matriculaRepository.save(matricula);
+
+        return convertirResponse(matricula);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatriculaResponse> listarPorEstudiante(Long estudianteId) {
+
+        if (!estudianteRepository.existsById(estudianteId)) {
+            throw new IllegalArgumentException(
+                    "No se encontró el estudiante con ID: " + estudianteId);
+        }
+
+        return matriculaRepository
+                .findByEstudiante_IdOrderByFechaMatriculaDesc(estudianteId)
+                .stream()
+                .map(this::convertirResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatriculaResponse> listarPorSeccionYPeriodo(
+            Long seccionId, Long periodoId) {
+
+        return matriculaRepository
+                .findBySeccion_IdAndPeriodo_IdOrderByFechaMatriculaDesc(
+                        seccionId, periodoId)
+                .stream()
+                .map(this::convertirResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatriculaResponse> listarPorPeriodo(Long periodoId) {
+
+        if (!periodoEscolarRepository.existsById(periodoId)) {
+            throw new IllegalArgumentException(
+                    "No se encontró el período escolar con ID: " + periodoId);
+        }
+
+        return matriculaRepository
+                .findByPeriodo_IdOrderByFechaMatriculaDesc(periodoId)
+                .stream()
+                .map(this::convertirResponse)
+                .toList();
+    }
+
+    private Matricula obtenerMatricula(Long id) {
+
+        return matriculaRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró la matrícula con ID: " + id));
+    }
+
+    private Estudiante obtenerEstudianteActivo(Long id) {
+
+        Estudiante estudiante = estudianteRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró el estudiante con ID: " + id));
+
+        if (!estudiante.getActivo()) {
+            throw new IllegalArgumentException(
+                    "El estudiante seleccionado está desactivado");
+        }
+
+        return estudiante;
+    }
+
+    private Seccion obtenerSeccionActiva(Long id) {
+
+        Seccion seccion = seccionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró la sección con ID: " + id));
+
+        if (!seccion.getActivo()) {
+            throw new IllegalArgumentException(
+                    "La sección seleccionada está desactivada");
+        }
+
+        return seccion;
+    }
+
+    private PeriodoEscolar obtenerPeriodoActivo(Long id) {
+
+        PeriodoEscolar periodo = periodoEscolarRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró el período escolar con ID: " + id));
+
+        if (!periodo.getActivo()) {
+            throw new IllegalArgumentException(
+                    "El período escolar seleccionado está desactivado");
+        }
+
+        return periodo;
+    }
+
+    private void validarFechaMatricula(
+            java.time.LocalDate fecha, PeriodoEscolar periodo) {
+
+        if (fecha.isBefore(periodo.getFechaInicio())
+                || fecha.isAfter(periodo.getFechaFin())) {
+
+            throw new IllegalArgumentException(
+                    "La fecha de matrícula debe estar dentro del período escolar");
+        }
+    }
+
+    private void validarMatriculaExistente(
+            Long estudianteId, Long periodoId, Long matriculaId) {
+
+        boolean existe;
+
+        if (matriculaId == null) {
+            existe = matriculaRepository
+                    .existsByEstudiante_IdAndPeriodo_Id(estudianteId, periodoId);
+        } else {
+            existe = matriculaRepository
+                    .existsByEstudiante_IdAndPeriodo_IdAndIdNot(
+                            estudianteId, periodoId, matriculaId);
+        }
+
+        if (existe) {
+            throw new IllegalArgumentException(
+                    "El estudiante ya tiene una matrícula registrada "
+                    + "en este período escolar");
+        }
+    }
+
+    private MatriculaResponse convertirResponse(Matricula matricula) {
+
+        Estudiante estudiante = matricula.getEstudiante();
+        Seccion seccion = matricula.getSeccion();
+        PeriodoEscolar periodo = matricula.getPeriodoEscolar();
+
+        return new MatriculaResponse(
+                matricula.getId(),
+                estudiante.getId(),
+                estudiante.getNie(),
+                estudiante.getNombres(),
+                estudiante.getApellidos(),
+                seccion.getId(),
+                seccion.getNombre(),
+                seccion.getGrado(),
+                seccion.getNivelEducativo().getNombre(),
+                periodo.getId(),
+                periodo.getNombre(),
+                matricula.getFechaMatricula(),
+                matricula.getEstado()
+        );
     }
 }

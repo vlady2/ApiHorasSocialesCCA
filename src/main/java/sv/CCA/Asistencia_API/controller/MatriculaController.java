@@ -2,23 +2,21 @@ package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
 
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
-import sv.CCA.Asistencia_API.dto.MatriculaResponse;
+import jakarta.validation.Valid;
+
+import sv.CCA.Asistencia_API.dto.MatriculaEstadoRequest;
 import sv.CCA.Asistencia_API.dto.RegistroMatriculaRequest;
-import sv.CCA.Asistencia_API.entity.Matricula;
+import sv.CCA.Asistencia_API.dto.MatriculaResponse;
 import sv.CCA.Asistencia_API.service.MatriculaService;
 
 @RestController
 @RequestMapping("/api/matriculas")
+@PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
 public class MatriculaController {
 
     private final MatriculaService matriculaService;
@@ -27,36 +25,68 @@ public class MatriculaController {
         this.matriculaService = matriculaService;
     }
 
+    @PostMapping
+    public ResponseEntity<MatriculaResponse> registrar(
+            @Valid @RequestBody RegistroMatriculaRequest request) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(matriculaService.registrar(request));
+    }
+
     @GetMapping
-    public List<MatriculaResponse> listar() {
-        return matriculaService.listar().stream().map(this::convertirRespuesta).toList();
+    public ResponseEntity<List<MatriculaResponse>> listar() {
+
+        return ResponseEntity.ok(matriculaService.listar());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<MatriculaResponse> buscarPorId(@PathVariable Long id) {
-        Matricula matricula = matriculaService.buscarPorId(id);
-        if (matricula == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(convertirRespuesta(matricula));
+    public ResponseEntity<MatriculaResponse> buscarPorId(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(matriculaService.buscarPorId(id));
     }
 
-    @PostMapping
-    public ResponseEntity<MatriculaResponse> guardar(@Valid @RequestBody RegistroMatriculaRequest solicitud) {
-        Matricula matricula = matriculaService.guardar(solicitud);
-        return ResponseEntity.status(HttpStatus.CREATED).body(convertirRespuesta(matricula));
+    @PutMapping("/{id}")
+    public ResponseEntity<MatriculaResponse> actualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody RegistroMatriculaRequest request) {
+
+        return ResponseEntity.ok(
+                matriculaService.actualizar(id, request));
     }
 
-    private MatriculaResponse convertirRespuesta(Matricula matricula) {
-        return new MatriculaResponse(
-            matricula.getId(),
-            matricula.getEstudiante().getId(),
-            matricula.getEstudiante().getNombres(),
-            matricula.getSeccion().getId(),
-            matricula.getSeccion().getNombre(),
-            matricula.getPeriodoEscolar().getId(),
-            matricula.getFechaMatricula(),
-            matricula.getEstado()
-        );
+    @PatchMapping("/{id}/estado")
+    public ResponseEntity<MatriculaResponse> cambiarEstado(
+            @PathVariable Long id,
+            @Valid @RequestBody MatriculaEstadoRequest request) {
+
+        return ResponseEntity.ok(
+                matriculaService.cambiarEstado(id, request.getEstado()));
+    }
+
+    @GetMapping("/estudiante/{estudianteId}")
+    public ResponseEntity<List<MatriculaResponse>> listarPorEstudiante(
+            @PathVariable Long estudianteId) {
+
+        return ResponseEntity.ok(
+                matriculaService.listarPorEstudiante(estudianteId));
+    }
+
+    @GetMapping("/seccion/{seccionId}/periodo/{periodoId}")
+    public ResponseEntity<List<MatriculaResponse>> listarPorSeccionYPeriodo(
+            @PathVariable Long seccionId,
+            @PathVariable Long periodoId) {
+
+        return ResponseEntity.ok(
+                matriculaService.listarPorSeccionYPeriodo(
+                        seccionId, periodoId));
+    }
+
+    @GetMapping("/periodo/{periodoId}")
+    public ResponseEntity<List<MatriculaResponse>> listarPorPeriodo(
+            @PathVariable Long periodoId) {
+
+        return ResponseEntity.ok(
+                matriculaService.listarPorPeriodo(periodoId));
     }
 }

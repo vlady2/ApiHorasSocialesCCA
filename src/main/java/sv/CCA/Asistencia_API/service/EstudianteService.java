@@ -1,11 +1,13 @@
 package sv.CCA.Asistencia_API.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import sv.CCA.Asistencia_API.dto.RegistroEstudianteRequest;
+import sv.CCA.Asistencia_API.dto.EstudianteResponse;
 import sv.CCA.Asistencia_API.entity.Estudiante;
 import sv.CCA.Asistencia_API.entity.Responsable;
 import sv.CCA.Asistencia_API.repository.EstudianteRepository;
@@ -18,41 +20,195 @@ public class EstudianteService {
     private final ResponsableRepository responsableRepository;
 
     public EstudianteService(EstudianteRepository estudianteRepository,
-                          ResponsableRepository responsableRepository) {
+            ResponsableRepository responsableRepository) {
+
         this.estudianteRepository = estudianteRepository;
         this.responsableRepository = responsableRepository;
     }
 
-    @Transactional(readOnly = true)
-    public List<Estudiante> listar() {
-        return estudianteRepository.findAll();
+    @Transactional
+    public EstudianteResponse registrar(RegistroEstudianteRequest request) {
+
+        String nie = normalizarNie(request.getNie());
+
+        validarNie(nie, null);
+
+        Responsable responsable = obtenerResponsableActivo(
+                request.getResponsableId());
+
+        validarFechaNacimiento(request.getFechaNacimiento());
+
+        Estudiante estudiante = new Estudiante();
+
+        estudiante.setResponsable(responsable);
+        estudiante.setNie(nie);
+        estudiante.setNombres(request.getNombres().trim());
+        estudiante.setApellidos(request.getApellidos().trim());
+        estudiante.setFechaNacimiento(request.getFechaNacimiento());
+        estudiante.setSexo(normalizarTexto(request.getSexo()));
+        estudiante.setActivo(true);
+
+        estudiante = estudianteRepository.save(estudiante);
+
+        return convertirResponse(estudiante);
     }
 
     @Transactional(readOnly = true)
-    public Estudiante buscarPorId(Long id) {
-        return estudianteRepository.findById(id).orElse(null);
+    public List<EstudianteResponse> listar() {
+
+        return estudianteRepository.findAllByOrderByApellidosAscNombresAsc()
+                .stream()
+                .map(this::convertirResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EstudianteResponse buscarPorId(Long id) {
+
+        Estudiante estudiante = obtenerEstudiante(id);
+
+        return convertirResponse(estudiante);
     }
 
     @Transactional
-    public Estudiante guardar(RegistroEstudianteRequest solicitud) {
-        
-        if (solicitud.nie() != null && !solicitud.nie().isBlank()
-                && estudianteRepository.existsByNie(solicitud.nie().trim())) {
-            throw new IllegalArgumentException("El NIE ya está registrado.");
+    public EstudianteResponse actualizar(Long id, RegistroEstudianteRequest request) {
+
+        Estudiante estudiante = obtenerEstudiante(id);
+
+        String nie = normalizarNie(request.getNie());
+
+        validarNie(nie, id);
+
+        Responsable responsable = obtenerResponsableActivo(
+                request.getResponsableId());
+
+        validarFechaNacimiento(request.getFechaNacimiento());
+
+        estudiante.setResponsable(responsable);
+        estudiante.setNie(nie);
+        estudiante.setNombres(request.getNombres().trim());
+        estudiante.setApellidos(request.getApellidos().trim());
+        estudiante.setFechaNacimiento(request.getFechaNacimiento());
+        estudiante.setSexo(normalizarTexto(request.getSexo()));
+
+        estudiante = estudianteRepository.save(estudiante);
+
+        return convertirResponse(estudiante);
+    }
+
+    @Transactional
+    public EstudianteResponse desactivar(Long id) {
+
+        Estudiante estudiante = obtenerEstudiante(id);
+
+        if (!estudiante.getActivo()) {
+            throw new IllegalArgumentException(
+                    "El estudiante ya está desactivado");
         }
 
-        Responsable responsable = responsableRepository.findById(solicitud.responsableId())
-                .orElseThrow(() -> new IllegalArgumentException("El responsable seleccionado no existe."));
+        estudiante.setActivo(false);
 
-        Estudiante estudiante = new Estudiante();
-        estudiante.setResponsable(responsable);
-        estudiante.setNie(solicitud.nie() == null || solicitud.nie().isBlank() ? null : solicitud.nie().trim());
-        estudiante.setNombres(solicitud.nombres().trim());
-        estudiante.setApellidos(solicitud.apellidos().trim());
-        estudiante.setFechaNacimiento(solicitud.fechaNacimiento());
-        estudiante.setSexo(solicitud.sexo());
+        estudiante = estudianteRepository.save(estudiante);
+
+        return convertirResponse(estudiante);
+    }
+
+    @Transactional
+    public EstudianteResponse activar(Long id) {
+
+        Estudiante estudiante = obtenerEstudiante(id);
+
+        if (estudiante.getActivo()) {
+            throw new IllegalArgumentException(
+                    "El estudiante ya está activo");
+        }
+
+        // También verificamos que su responsable siga activo.
+        obtenerResponsableActivo(estudiante.getResponsable().getId());
+
         estudiante.setActivo(true);
-        
-        return estudianteRepository.save(estudiante);
+
+        estudiante = estudianteRepository.save(estudiante);
+
+        return convertirResponse(estudiante);
+    }
+
+    private Estudiante obtenerEstudiante(Long id) {
+
+        return estudianteRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró el estudiante con ID: " + id));
+    }
+
+    private Responsable obtenerResponsableActivo(Long responsableId) {
+
+        Responsable responsable = responsableRepository.findById(responsableId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró el responsable con ID: " + responsableId));
+
+        if (!responsable.getActivo()) {
+            throw new IllegalArgumentException(
+                    "El responsable seleccionado está desactivado");
+        }
+
+        return responsable;
+    }
+
+    private void validarNie(String nie, Long id) {
+
+        boolean existe;
+
+        if (id == null) {
+            existe = estudianteRepository.existsByNieIgnoreCase(nie);
+        } else {
+            existe = estudianteRepository.existsByNieIgnoreCaseAndIdNot(nie, id);
+        }
+
+        if (existe) {
+            throw new IllegalArgumentException(
+                    "Ya existe un estudiante registrado con ese NIE");
+        }
+    }
+
+    private void validarFechaNacimiento(LocalDate fechaNacimiento) {
+
+        if (fechaNacimiento != null && fechaNacimiento.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException(
+                    "La fecha de nacimiento no puede ser futura");
+        }
+    }
+
+    private String normalizarNie(String nie) {
+
+        return nie.trim().toUpperCase();
+    }
+
+    private String normalizarTexto(String texto) {
+
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+
+        return texto.trim();
+    }
+
+    private EstudianteResponse convertirResponse(Estudiante estudiante) {
+
+        Responsable responsable = estudiante.getResponsable();
+
+        return new EstudianteResponse(
+                estudiante.getId(),
+                responsable.getId(),
+                responsable.getNombres(),
+                responsable.getApellidos(),
+                estudiante.getNie(),
+                estudiante.getNombres(),
+                estudiante.getApellidos(),
+                estudiante.getFechaNacimiento(),
+                estudiante.getSexo(),
+                estudiante.getActivo(),
+                estudiante.getCreadoEn(),
+                estudiante.getActualizadoEn()
+        );
     }
 }
