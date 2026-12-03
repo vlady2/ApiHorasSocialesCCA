@@ -18,4 +18,10 @@ public interface NotificacionRepository
     List<Notificacion> findByResponsable_IdOrderByCreadaEnDesc(Long responsableId);
 
     List<Notificacion> findByEventoOrderByCreadaEnDesc(String evento);
+
+    boolean existsBySesion_IdAndEventoAndUsuarioDestino_Id(
+        Long sesionId,
+        String evento,
+        Long usuarioDestinoId
+    );
 }

@@ -1,7 +1,7 @@
 package sv.CCA.Asistencia_API.repository;
 
 import java.time.LocalDate;
-
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -16,5 +16,10 @@ public interface SesionClaseRepository extends JpaRepository<SesionClase, Long> 
         Long horarioId,
         LocalDate fecha,
         Long id
+    );
+
+    List<SesionClase> findByEstadoAndFechaLessThanEqual(
+        String estado,
+        LocalDate fecha
     );
 }

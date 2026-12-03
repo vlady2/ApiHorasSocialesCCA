@@ -2,7 +2,7 @@ package sv.CCA.Asistencia_API.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-
+import sv.CCA.Asistencia_API.entity.Justificacion;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,19 +29,22 @@ public class JustificacionService {
     private final EstudianteRepository estudianteRepository;
     private final UsuarioRepository usuarioRepository;
     private final AuditoriaRepository auditoriaRepository;
+    private final NotificacionService notificacionService;
 
     public JustificacionService(
         JustificacionRepository justificacionRepository,
         AsistenciaRepository asistenciaRepository,
         EstudianteRepository estudianteRepository,
         UsuarioRepository usuarioRepository,
-        AuditoriaRepository auditoriaRepository
+        AuditoriaRepository auditoriaRepository,
+        NotificacionService notificacionService
     ) {
         this.justificacionRepository = justificacionRepository;
         this.asistenciaRepository = asistenciaRepository;
         this.estudianteRepository = estudianteRepository;
         this.usuarioRepository = usuarioRepository;
         this.auditoriaRepository = auditoriaRepository;
+        this.notificacionService = notificacionService;
     }
 
     // Registrar una justificación en nombre del estudiante
@@ -102,6 +105,12 @@ public class JustificacionService {
         justificacion.setEstado("PENDIENTE");
 
         Justificacion guardada = justificacionRepository.saveAndFlush(justificacion);
+
+        // Generar notificación de justificación registrada
+        notificacionService.registrarJustificacion(
+            guardada,
+            "JUSTIFICACION_REGISTRADA"
+        );
 
         return justificacionRepository.findById(guardada.getId())
             .orElse(guardada);
@@ -218,8 +227,13 @@ public class JustificacionService {
             solicitud.observacionRevision()
         );
 
-        Justificacion guardada =
-        justificacionRepository.saveAndFlush(justificacion);
+        Justificacion guardada = justificacionRepository.saveAndFlush(justificacion);
+
+        // Generar notificación de justificación aprobada
+        notificacionService.registrarJustificacion(
+            guardada,
+            "JUSTIFICACION_APROBADA"
+        );
 
         return justificacionRepository.findById(guardada.getId())
             .orElse(guardada);
@@ -247,8 +261,13 @@ public class JustificacionService {
             solicitud.observacionRevision()
         );
 
-        // La asistencia conserva su estado AUSENTE
         Justificacion guardada = justificacionRepository.saveAndFlush(justificacion);
+
+        // Generar notificación de justificación rechazada
+        notificacionService.registrarJustificacion(
+            guardada,
+            "JUSTIFICACION_RECHAZADA"
+        );
 
         return justificacionRepository.findById(guardada.getId())
             .orElse(guardada);

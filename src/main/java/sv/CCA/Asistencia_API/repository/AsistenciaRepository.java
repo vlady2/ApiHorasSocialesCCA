@@ -12,6 +12,8 @@ public interface AsistenciaRepository extends JpaRepository<Asistencia, Long> {
         Long sesionId,
         Long estudianteId
     );
+
     List<Asistencia> findBySesion_Id(Long sesionId);
 
+    boolean existsBySesion_Id(Long sesionId);
 }

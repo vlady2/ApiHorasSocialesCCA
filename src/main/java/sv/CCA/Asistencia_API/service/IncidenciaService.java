@@ -38,6 +38,7 @@ public class IncidenciaService {
     private final MatriculaRepository matriculaRepository;
     private final AsignacionSecRepository asignacionSecRepository;
     private final DocenteOftRepository docenteOftRepository;
+    private final NotificacionService notificacionService;
 
     public IncidenciaService(
         IncidenciaRepository incidenciaRepository,
@@ -47,7 +48,8 @@ public class IncidenciaService {
         UsuarioRepository usuarioRepository,
         MatriculaRepository matriculaRepository,
         AsignacionSecRepository asignacionSecRepository,
-        DocenteOftRepository docenteOftRepository
+        DocenteOftRepository docenteOftRepository,
+        NotificacionService notificacionService
     ) {
         this.incidenciaRepository = incidenciaRepository;
         this.estudianteRepository = estudianteRepository;
@@ -57,6 +59,7 @@ public class IncidenciaService {
         this.matriculaRepository = matriculaRepository;
         this.asignacionSecRepository = asignacionSecRepository;
         this.docenteOftRepository = docenteOftRepository;
+        this.notificacionService = notificacionService;
     }
 
     // Registrar una incidencia
@@ -135,7 +138,12 @@ public class IncidenciaService {
         incidencia.setDescripcion(solicitud.descripcion().trim());
         incidencia.setEstado("REGISTRADA");
 
-        return incidenciaRepository.save(incidencia);
+        Incidencia guardada = incidenciaRepository.save(incidencia);
+
+        // Generar notificación automática para el responsable
+        notificacionService.registrarIncidencia(guardada);
+
+        return guardada;
     }
 
     // Consultar incidencias según el rol

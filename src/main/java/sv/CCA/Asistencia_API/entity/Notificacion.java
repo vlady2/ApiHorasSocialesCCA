@@ -41,6 +41,10 @@ public class Notificacion {
     @Column(name = "creada_en", insertable = false, updatable = false)
     private LocalDateTime creadaEn;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_destino_id")
+    private Usuario usuarioDestino;
+
     public Long getId() {
         return id;
     }
@@ -107,5 +111,13 @@ public class Notificacion {
 
     public LocalDateTime getCreadaEn() {
         return creadaEn;
+    }
+
+    public Usuario getUsuarioDestino() {
+        return usuarioDestino;
+    }
+
+    public void setUsuarioDestino(Usuario usuarioDestino) {
+        this.usuarioDestino = usuarioDestino;
     }
 }

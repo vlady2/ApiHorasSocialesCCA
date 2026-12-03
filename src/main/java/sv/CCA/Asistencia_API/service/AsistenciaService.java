@@ -34,6 +34,7 @@ public class AsistenciaService {
     private final AsignacionSecRepository asignacionSecRepository;
     private final DocenteOftRepository docenteOfertaRepository;
     private final AuditoriaRepository auditoriaRepository;
+    private final NotificacionService notificacionService;
 
     public AsistenciaService(
         AsistenciaRepository asistenciaRepository,
@@ -43,7 +44,9 @@ public class AsistenciaService {
         MatriculaRepository matriculaRepository,
         AsignacionSecRepository asignacionSecRepository,
         DocenteOftRepository docenteOfertaRepository,
-        AuditoriaRepository auditoriaRepository
+        AuditoriaRepository auditoriaRepository,
+        NotificacionService notificacionService
+
     ) {
         this.asistenciaRepository = asistenciaRepository;
         this.sesionRepository = sesionRepository;
@@ -53,6 +56,7 @@ public class AsistenciaService {
         this.asignacionSecRepository = asignacionSecRepository;
         this.docenteOfertaRepository = docenteOfertaRepository;
         this.auditoriaRepository = auditoriaRepository;
+        this.notificacionService = notificacionService;
     }
 
     @Transactional(readOnly = true)
@@ -139,7 +143,13 @@ public class AsistenciaService {
         asistencia.setObservacion(solicitud.observacion());
         asistencia.setUsuarioRegistra(usuario);
 
-        return asistenciaRepository.save(asistencia);
+        Asistencia guardada = asistenciaRepository.save(asistencia);
+
+        if ("AUSENTE".equals(guardada.getEstado())) {
+            notificacionService.registrarAusencia(guardada);
+        }
+
+        return guardada;
     }
 
     @Transactional
@@ -176,10 +186,19 @@ public class AsistenciaService {
 
         auditoriaRepository.save(auditoria);
 
+        String estadoAnterior = asistencia.getEstado();
         asistencia.setEstado(solicitud.estado());
         asistencia.setObservacion(solicitud.observacion());
 
-        return asistenciaRepository.save(asistencia);
+        Asistencia actualizada = asistenciaRepository.save(asistencia);
+
+        if (!"AUSENTE".equals(estadoAnterior)
+                && "AUSENTE".equals(actualizada.getEstado())) {
+
+            notificacionService.registrarAusencia(actualizada);
+        }
+
+        return actualizada;
     }
 
     private Usuario obtenerUsuarioAutenticado(

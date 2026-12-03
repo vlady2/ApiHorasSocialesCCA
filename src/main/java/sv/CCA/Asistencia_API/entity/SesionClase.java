@@ -1,4 +1,3 @@
-
 package sv.CCA.Asistencia_API.entity;
 
 import java.time.LocalDate;

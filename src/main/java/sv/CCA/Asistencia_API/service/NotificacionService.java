@@ -3,6 +3,10 @@ package sv.CCA.Asistencia_API.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import sv.CCA.Asistencia_API.entity.Incidencia;
+import sv.CCA.Asistencia_API.entity.Estudiante;
+import sv.CCA.Asistencia_API.entity.Asistencia;
+import sv.CCA.Asistencia_API.entity.Responsable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,11 +16,8 @@ import sv.CCA.Asistencia_API.dto.NotificacionEnvioResponse;
 
 import sv.CCA.Asistencia_API.entity.Notificacion;
 import sv.CCA.Asistencia_API.entity.NotificacionEnvio;
-import sv.CCA.Asistencia_API.entity.Estudiante;
-import sv.CCA.Asistencia_API.entity.Responsable;
-import sv.CCA.Asistencia_API.entity.Asistencia;
-import sv.CCA.Asistencia_API.entity.Incidencia;
 import sv.CCA.Asistencia_API.entity.SesionClase;
+import sv.CCA.Asistencia_API.entity.Justificacion;
 
 import sv.CCA.Asistencia_API.repository.NotificacionRepository;
 import sv.CCA.Asistencia_API.repository.NotificacionEnvioRepository;
@@ -223,4 +224,216 @@ public class NotificacionService {
 
         return response;
     }
+    
+    @Transactional
+    public void registrarAusencia(Asistencia asistencia) {
+
+        Estudiante estudiante = asistencia.getEstudiante();
+        Responsable responsable = estudiante.getResponsable();
+
+        Notificacion notificacion = new Notificacion();
+
+        notificacion.setEvento("AUSENCIA");
+        notificacion.setEstudiante(estudiante);
+        notificacion.setAsistencia(asistencia);
+        notificacion.setSesion(asistencia.getSesion());
+
+        if (responsable != null) {
+                notificacion.setResponsable(responsable);
+        }
+
+        String mensaje = "Se informa que el estudiante "
+                + estudiante.getNombres() + " "
+                + estudiante.getApellidos()
+                + " no asistió a clases.";
+
+        notificacion.setMensaje(mensaje);
+
+        Notificacion guardada = notificacionRepository.save(notificacion);
+
+        // Preparar envío por correo
+        if (responsable != null
+                && responsable.getCorreo() != null
+                && !responsable.getCorreo().isBlank()) {
+
+                NotificacionEnvio envioCorreo = new NotificacionEnvio();
+
+                envioCorreo.setNotificacion(guardada);
+                envioCorreo.setCanal("CORREO");
+                envioCorreo.setDestino(responsable.getCorreo());
+                envioCorreo.setEstado("PENDIENTE");
+                envioCorreo.setIntentos(0);
+
+                envioRepository.save(envioCorreo);
+        }
+
+        // Preparar envío por SMS
+        if (responsable != null
+                && responsable.getTelefono() != null
+                && !responsable.getTelefono().isBlank()) {
+
+                NotificacionEnvio envioSMS = new NotificacionEnvio();
+
+                envioSMS.setNotificacion(guardada);
+                envioSMS.setCanal("SMS");
+                envioSMS.setDestino(responsable.getTelefono());
+                envioSMS.setEstado("PENDIENTE");
+                envioSMS.setIntentos(0);
+
+                envioRepository.save(envioSMS);
+        }
+    }
+
+    @Transactional
+        public void registrarIncidencia(Incidencia incidencia) {
+
+        Estudiante estudiante = incidencia.getEstudiante();
+        Responsable responsable = estudiante.getResponsable();
+
+        String gravedad = String.valueOf(
+                incidencia.getTipoIncidencia().getNivelGravedad()
+        );
+
+        String evento = "MUY_GRAVE".equals(gravedad)
+                ? "INCIDENCIA_MUY_GRAVE"
+                : "INCIDENCIA";
+
+        Notificacion notificacion = new Notificacion();
+
+        notificacion.setEvento(evento);
+        notificacion.setEstudiante(estudiante);
+        notificacion.setIncidencia(incidencia);
+
+        if (responsable != null) {
+                notificacion.setResponsable(responsable);
+        }
+
+        String mensaje = "Se informa que el estudiante "
+                + estudiante.getNombres() + " "
+                + estudiante.getApellidos()
+                + " tiene registrada una incidencia de gravedad "
+                + gravedad + ". Detalle: "
+                + incidencia.getDescripcion();
+
+        notificacion.setMensaje(mensaje);
+
+        Notificacion guardada = notificacionRepository.save(notificacion);
+
+        // Preparar envío por correo
+        if (responsable != null
+                && responsable.getCorreo() != null
+                && !responsable.getCorreo().isBlank()) {
+
+                NotificacionEnvio envioCorreo = new NotificacionEnvio();
+
+                envioCorreo.setNotificacion(guardada);
+                envioCorreo.setCanal("CORREO");
+                envioCorreo.setDestino(responsable.getCorreo());
+                envioCorreo.setEstado("PENDIENTE");
+                envioCorreo.setIntentos(0);
+
+                envioRepository.save(envioCorreo);
+        }
+
+        // Preparar envío por SMS
+        if (responsable != null
+                && responsable.getTelefono() != null
+                && !responsable.getTelefono().isBlank()) {
+
+                NotificacionEnvio envioSMS = new NotificacionEnvio();
+
+                envioSMS.setNotificacion(guardada);
+                envioSMS.setCanal("SMS");
+                envioSMS.setDestino(responsable.getTelefono());
+                envioSMS.setEstado("PENDIENTE");
+                envioSMS.setIntentos(0);
+
+                envioRepository.save(envioSMS);
+        }
+    }
+    @Transactional
+        public void registrarJustificacion(
+        Justificacion justificacion,
+        String evento
+        ) {
+
+        Estudiante estudiante = justificacion.getEstudiante();
+        Responsable responsable = estudiante.getResponsable();
+
+        Notificacion notificacion = new Notificacion();
+
+        notificacion.setEvento(evento);
+        notificacion.setEstudiante(estudiante);
+        notificacion.setResponsable(responsable);
+        notificacion.setAsistencia(justificacion.getAsistencia());
+        notificacion.setSesion(justificacion.getAsistencia().getSesion());
+
+        String mensaje;
+
+        switch (evento) {
+
+                case "JUSTIFICACION_REGISTRADA":
+                mensaje = "Se ha registrado una justificación de inasistencia "
+                        + "para el estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+                        + ". La solicitud se encuentra pendiente de revisión.";
+                break;
+
+                case "JUSTIFICACION_APROBADA":
+                mensaje = "La justificación de inasistencia del estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+                        + " ha sido APROBADA.";
+                break;
+
+                case "JUSTIFICACION_RECHAZADA":
+                mensaje = "La justificación de inasistencia del estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+                        + " ha sido RECHAZADA.";
+                break;
+
+                default:
+                throw new IllegalArgumentException(
+                        "El evento de justificación no es válido"
+                );
+        }
+
+        notificacion.setMensaje(mensaje);
+
+        Notificacion guardada = notificacionRepository.save(notificacion);
+
+        // Preparar envío por correo
+        if (responsable != null
+                && responsable.getCorreo() != null
+                && !responsable.getCorreo().isBlank()) {
+
+                NotificacionEnvio envioCorreo = new NotificacionEnvio();
+
+                envioCorreo.setNotificacion(guardada);
+                envioCorreo.setCanal("CORREO");
+                envioCorreo.setDestino(responsable.getCorreo());
+                envioCorreo.setEstado("PENDIENTE");
+                envioCorreo.setIntentos(0);
+
+                envioRepository.save(envioCorreo);
+        }
+
+        // Preparar envío por SMS
+        if (responsable != null
+                && responsable.getTelefono() != null
+                && !responsable.getTelefono().isBlank()) {
+
+                NotificacionEnvio envioSMS = new NotificacionEnvio();
+
+                envioSMS.setNotificacion(guardada);
+                envioSMS.setCanal("SMS");
+                envioSMS.setDestino(responsable.getTelefono());
+                envioSMS.setEstado("PENDIENTE");
+                envioSMS.setIntentos(0);
+
+                envioRepository.save(envioSMS);
+        }
+        }
 }
