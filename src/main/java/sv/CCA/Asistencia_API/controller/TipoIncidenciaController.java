@@ -1,3 +1,4 @@
+/*Obsoleta
 package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
@@ -54,4 +55,4 @@ public class TipoIncidenciaController {
             Boolean.TRUE.equals(tipoIncidencia.getRequiereContactoUrgente())
         );
     }
-}
+}*/

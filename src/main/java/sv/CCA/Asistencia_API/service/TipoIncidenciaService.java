@@ -1,3 +1,5 @@
+/*
+obsoleta
 package sv.CCA.Asistencia_API.service;
 
 import java.util.List;
@@ -43,4 +45,4 @@ public class TipoIncidenciaService {
         
         return tipoIncidenciaRepository.save(tIncidencia);
     }
-}
+}*/
