@@ -3,9 +3,6 @@ package sv.CCA.Asistencia_API.security;
 
 import java.util.Arrays;
 
-import org.springframework.security.web.AuthenticationEntryPoint;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.web.access.AccessDeniedHandler;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.context.annotation.Bean;

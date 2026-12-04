@@ -22,7 +22,6 @@ import sv.CCA.Asistencia_API.repository.UsuarioRepository;
 import sv.CCA.Asistencia_API.repository.MatriculaRepository;
 import sv.CCA.Asistencia_API.repository.AsignacionSecRepository;
 import sv.CCA.Asistencia_API.repository.DocenteOftRepository;
-import sv.CCA.Asistencia_API.service.AuditoriaGeneralService;
 
 @Service
 public class AsistenciaService {

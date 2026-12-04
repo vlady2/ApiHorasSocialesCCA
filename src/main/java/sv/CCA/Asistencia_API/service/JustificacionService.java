@@ -1,6 +1,5 @@
 package sv.CCA.Asistencia_API.service;
 
-import sv.CCA.Asistencia_API.service.AuditoriaGeneralService;
 import java.time.LocalDateTime;
 import java.util.List;
 import sv.CCA.Asistencia_API.entity.Justificacion;
@@ -14,7 +13,6 @@ import sv.CCA.Asistencia_API.dto.ResolverJustificacionRequest;
 import sv.CCA.Asistencia_API.entity.Asistencia;
 import sv.CCA.Asistencia_API.entity.Auditoria;
 import sv.CCA.Asistencia_API.entity.Estudiante;
-import sv.CCA.Asistencia_API.entity.Justificacion;
 import sv.CCA.Asistencia_API.entity.Usuario;
 import sv.CCA.Asistencia_API.repository.AsistenciaRepository;
 import sv.CCA.Asistencia_API.repository.AuditoriaRepository;

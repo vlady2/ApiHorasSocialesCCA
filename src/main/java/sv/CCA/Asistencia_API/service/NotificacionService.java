@@ -1,6 +1,5 @@
 package sv.CCA.Asistencia_API.service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import sv.CCA.Asistencia_API.entity.Incidencia;
