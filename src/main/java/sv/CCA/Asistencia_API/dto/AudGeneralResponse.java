@@ -1,4 +1,4 @@
-package sv.CCA.Asistencia_API.dto;
+/*package sv.CCA.Asistencia_API.dto;
 
 import java.time.LocalDateTime;
 
@@ -12,4 +12,4 @@ public record AudGeneralResponse(
     String detalle,
     LocalDateTime fecha
 ) {
-}
+}*/

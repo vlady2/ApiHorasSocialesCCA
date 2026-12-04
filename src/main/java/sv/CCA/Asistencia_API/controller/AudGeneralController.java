@@ -1,4 +1,4 @@
-package sv.CCA.Asistencia_API.controller;
+/*package sv.CCA.Asistencia_API.controller;
 
 import java.util.List;
 
@@ -59,4 +59,4 @@ public class AudGeneralController {
             audGeneral.getFecha()
         );
     }
-}
+}*/

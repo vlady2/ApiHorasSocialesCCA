@@ -1,4 +1,4 @@
-package sv.CCA.Asistencia_API.service;
+/*package sv.CCA.Asistencia_API.service;
 
 import java.util.List;
 
@@ -48,4 +48,4 @@ public class AudGeneralService {
 
         return audGeneralRepository.save(audGeneral);
     }
-}
+}*/

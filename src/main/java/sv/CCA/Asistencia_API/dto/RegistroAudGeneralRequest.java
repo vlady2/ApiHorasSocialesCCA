@@ -1,4 +1,4 @@
-package sv.CCA.Asistencia_API.dto;
+/*package sv.CCA.Asistencia_API.dto;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -14,4 +14,4 @@ public record RegistroAudGeneralRequest(
     @NotNull(message = "usuario")
     Long usuarioId
 ) {
-}
+}*/

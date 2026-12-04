@@ -1,4 +1,4 @@
-package sv.CCA.Asistencia_API.entity;
+/*package sv.CCA.Asistencia_API.entity;
 
 import java.time.LocalDateTime;
 
@@ -58,4 +58,4 @@ public class AudGeneral {
     public LocalDateTime getFecha() { return fecha; }
     public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
     
-}
+}*/
