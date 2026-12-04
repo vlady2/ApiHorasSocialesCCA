@@ -3,6 +3,7 @@ package sv.CCA.Asistencia_API.service;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.security.core.context.SecurityContextHolder;
 import sv.CCA.Asistencia_API.dto.CambiarRolRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -23,14 +24,19 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditoriaGeneralService auditoriaGeneralService;
 
-    public UsuarioService(UsuarioRepository usuarioRepository,
-                          RolRepository rolRepository,
-                          PasswordEncoder passwordEncoder) {
+    public UsuarioService(
+        UsuarioRepository usuarioRepository,
+        RolRepository rolRepository,
+        PasswordEncoder passwordEncoder,
+        AuditoriaGeneralService auditoriaGeneralService) {
+
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
         this.passwordEncoder = passwordEncoder;
-    }
+        this.auditoriaGeneralService = auditoriaGeneralService;
+        }
 
     @Transactional(readOnly = true)
     public List<Usuario> listar() {
@@ -129,7 +135,20 @@ public class UsuarioService {
         usuario.setActivo(true);
         usuario.setDebeCambiarPassword(true);
 
-        return usuarioRepository.save(usuario);
+        Usuario guardado = usuarioRepository.save(usuario);
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                "CREAR",
+                "USUARIO",
+                guardado.getId().toString(),
+                "Se creó el usuario "
+                        + guardado.getNombres() + " "
+                        + guardado.getApellidos()
+                        + " con el rol " + nombreRol
+        );
+
+        return guardado;
     }
 
     @Transactional
@@ -165,7 +184,22 @@ public class UsuarioService {
                         : solicitud.telefono().trim()
         );
 
-        return usuarioRepository.save(usuario);
+        Usuario actualizado = usuarioRepository.save(usuario);
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                "MODIFICAR",
+                "USUARIO",
+                actualizado.getId().toString(),
+                "Se actualizaron los datos personales del usuario "
+                        + actualizado.getNombres() + " "
+                        + actualizado.getApellidos()
+        );
+
+        return actualizado;
     }
 
     @Transactional
@@ -236,10 +270,27 @@ public class UsuarioService {
                     "El subdirector no puede asignar el rol DIRECTOR.");
         }
 
+        // Guardar el rol anterior
+        String rolAnterior = usuario.getRol().getNombre();
+
         // Actualizar el rol
         usuario.setRol(nuevoRol);
 
-        return usuarioRepository.save(usuario);
+        Usuario actualizado = usuarioRepository.save(usuario);
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                "CAMBIAR_ROL",
+                "USUARIO",
+                actualizado.getId().toString(),
+                "Se cambió el rol del usuario "
+                        + actualizado.getNombres() + " "
+                        + actualizado.getApellidos()
+                        + ". Rol anterior: " + rolAnterior
+                        + ". Rol nuevo: " + nombreRol
+        );
+
+        return actualizado;
     }
 
     @Transactional
@@ -251,9 +302,29 @@ public class UsuarioService {
             return null;
         }
 
+        if (usuario.getActivo()) {
+
         usuario.setActivo(false);
 
-        return usuarioRepository.save(usuario);
+        Usuario actualizado = usuarioRepository.save(usuario);
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                "DESACTIVAR",
+                "USUARIO",
+                actualizado.getId().toString(),
+                "Se desactivó el usuario "
+                        + actualizado.getNombres() + " "
+                        + actualizado.getApellidos()
+        );
+
+        return actualizado;
+        }
+
+        return usuario;
     }
 
     @Transactional
@@ -265,9 +336,28 @@ public class UsuarioService {
             return null;
         }
 
+        if (!usuario.getActivo()) {
+
         usuario.setActivo(true);
 
-        return usuarioRepository.save(usuario);
-    }
+        Usuario actualizado = usuarioRepository.save(usuario);
 
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                "ACTIVAR",
+                "USUARIO",
+                actualizado.getId().toString(),
+                "Se activó el usuario "
+                        + actualizado.getNombres() + " "
+                        + actualizado.getApellidos()
+        );
+
+        return actualizado;
+        }
+
+        return usuario;
+    }
 }

@@ -22,6 +22,7 @@ import sv.CCA.Asistencia_API.repository.UsuarioRepository;
 import sv.CCA.Asistencia_API.repository.MatriculaRepository;
 import sv.CCA.Asistencia_API.repository.AsignacionSecRepository;
 import sv.CCA.Asistencia_API.repository.DocenteOftRepository;
+import sv.CCA.Asistencia_API.service.AuditoriaGeneralService;
 
 @Service
 public class AsistenciaService {
@@ -35,6 +36,8 @@ public class AsistenciaService {
     private final DocenteOftRepository docenteOfertaRepository;
     private final AuditoriaRepository auditoriaRepository;
     private final NotificacionService notificacionService;
+    private final AuditoriaGeneralService auditoriaGeneralService;
+    
 
     public AsistenciaService(
         AsistenciaRepository asistenciaRepository,
@@ -45,7 +48,8 @@ public class AsistenciaService {
         AsignacionSecRepository asignacionSecRepository,
         DocenteOftRepository docenteOfertaRepository,
         AuditoriaRepository auditoriaRepository,
-        NotificacionService notificacionService
+        NotificacionService notificacionService,
+        AuditoriaGeneralService auditoriaGeneralService
 
     ) {
         this.asistenciaRepository = asistenciaRepository;
@@ -57,6 +61,7 @@ public class AsistenciaService {
         this.docenteOfertaRepository = docenteOfertaRepository;
         this.auditoriaRepository = auditoriaRepository;
         this.notificacionService = notificacionService;
+        this.auditoriaGeneralService = auditoriaGeneralService;
     }
 
     @Transactional(readOnly = true)
@@ -145,6 +150,17 @@ public class AsistenciaService {
 
         Asistencia guardada = asistenciaRepository.save(asistencia);
 
+        auditoriaGeneralService.registrar(
+            usuario,
+            "CREAR",
+            "ASISTENCIA",
+            guardada.getId().toString(),
+            "Se registró la asistencia del estudiante "
+                + estudiante.getNombres() + " "
+                + estudiante.getApellidos()
+                + " con estado " + guardada.getEstado()
+        );
+
         if ("AUSENTE".equals(guardada.getEstado())) {
             notificacionService.registrarAusencia(guardada);
         }
@@ -191,6 +207,18 @@ public class AsistenciaService {
         asistencia.setObservacion(solicitud.observacion());
 
         Asistencia actualizada = asistenciaRepository.save(asistencia);
+
+        auditoriaGeneralService.registrar(
+            usuario,
+            "MODIFICAR",
+            "ASISTENCIA",
+            actualizada.getId().toString(),
+            "Se modificó la asistencia del estudiante "
+                + asistencia.getEstudiante().getNombres() + " "
+                + asistencia.getEstudiante().getApellidos()
+                + ". Estado anterior: " + estadoAnterior
+                + ". Estado nuevo: " + actualizada.getEstado()
+        );
 
         if (!"AUSENTE".equals(estadoAnterior)
                 && "AUSENTE".equals(actualizada.getEstado())) {
