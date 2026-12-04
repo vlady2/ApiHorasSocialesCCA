@@ -2,6 +2,8 @@ package sv.CCA.Asistencia_API.service;
 
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,9 +16,14 @@ import sv.CCA.Asistencia_API.repository.ResponsableRepository;
 public class ResponsableService {
 
     private final ResponsableRepository responsableRepository;
+    private final AuditoriaGeneralService auditoriaGeneralService;
 
-    public ResponsableService(ResponsableRepository responsableRepository) {
+    public ResponsableService(
+            ResponsableRepository responsableRepository,
+            AuditoriaGeneralService auditoriaGeneralService) {
+
         this.responsableRepository = responsableRepository;
+        this.auditoriaGeneralService = auditoriaGeneralService;
     }
 
     @Transactional
@@ -36,6 +43,14 @@ public class ResponsableService {
         responsable.setActivo(true);
 
         responsable = responsableRepository.save(responsable);
+
+        registrarAuditoria(
+                "CREAR",
+                responsable,
+                "Se registró al responsable "
+                        + responsable.getNombres() + " "
+                        + responsable.getApellidos()
+        );
 
         return convertirResponse(responsable);
     }
@@ -74,6 +89,14 @@ public class ResponsableService {
 
         responsable = responsableRepository.save(responsable);
 
+        registrarAuditoria(
+                "MODIFICAR",
+                responsable,
+                "Se modificaron los datos del responsable "
+                        + responsable.getNombres() + " "
+                        + responsable.getApellidos()
+        );
+
         return convertirResponse(responsable);
     }
 
@@ -89,6 +112,14 @@ public class ResponsableService {
         responsable.setActivo(false);
 
         responsable = responsableRepository.save(responsable);
+
+        registrarAuditoria(
+                "DESACTIVAR",
+                responsable,
+                "Se desactivó al responsable "
+                        + responsable.getNombres() + " "
+                        + responsable.getApellidos()
+        );
 
         return convertirResponse(responsable);
     }
@@ -106,7 +137,32 @@ public class ResponsableService {
 
         responsable = responsableRepository.save(responsable);
 
+        registrarAuditoria(
+                "ACTIVAR",
+                responsable,
+                "Se activó al responsable "
+                        + responsable.getNombres() + " "
+                        + responsable.getApellidos()
+        );
+
         return convertirResponse(responsable);
+    }
+
+    private void registrarAuditoria(
+            String accion,
+            Responsable responsable,
+            String detalle) {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                accion,
+                "RESPONSABLE",
+                responsable.getId().toString(),
+                detalle
+        );
     }
 
     private Responsable obtenerResponsable(Long id) {

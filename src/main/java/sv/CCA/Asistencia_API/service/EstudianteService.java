@@ -3,6 +3,8 @@ package sv.CCA.Asistencia_API.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,12 +20,16 @@ public class EstudianteService {
 
     private final EstudianteRepository estudianteRepository;
     private final ResponsableRepository responsableRepository;
+    private final AuditoriaGeneralService auditoriaGeneralService;
 
-    public EstudianteService(EstudianteRepository estudianteRepository,
-            ResponsableRepository responsableRepository) {
+    public EstudianteService(
+            EstudianteRepository estudianteRepository,
+            ResponsableRepository responsableRepository,
+            AuditoriaGeneralService auditoriaGeneralService) {
 
         this.estudianteRepository = estudianteRepository;
         this.responsableRepository = responsableRepository;
+        this.auditoriaGeneralService = auditoriaGeneralService;
     }
 
     @Transactional
@@ -49,6 +55,15 @@ public class EstudianteService {
         estudiante.setActivo(true);
 
         estudiante = estudianteRepository.save(estudiante);
+
+        registrarAuditoria(
+                "CREAR",
+                estudiante,
+                "Se registró al estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+                        + " con NIE " + estudiante.getNie()
+        );
 
         return convertirResponse(estudiante);
     }
@@ -93,6 +108,15 @@ public class EstudianteService {
 
         estudiante = estudianteRepository.save(estudiante);
 
+        registrarAuditoria(
+                "MODIFICAR",
+                estudiante,
+                "Se modificaron los datos del estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+                        + ", NIE: " + estudiante.getNie()
+        );
+
         return convertirResponse(estudiante);
     }
 
@@ -109,6 +133,14 @@ public class EstudianteService {
         estudiante.setActivo(false);
 
         estudiante = estudianteRepository.save(estudiante);
+
+        registrarAuditoria(
+                "DESACTIVAR",
+                estudiante,
+                "Se desactivó al estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+        );
 
         return convertirResponse(estudiante);
     }
@@ -130,7 +162,32 @@ public class EstudianteService {
 
         estudiante = estudianteRepository.save(estudiante);
 
+        registrarAuditoria(
+                "ACTIVAR",
+                estudiante,
+                "Se activó al estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+        );
+
         return convertirResponse(estudiante);
+    }
+
+    private void registrarAuditoria(
+            String accion,
+            Estudiante estudiante,
+            String detalle) {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                accion,
+                "ESTUDIANTE",
+                estudiante.getId().toString(),
+                detalle
+        );
     }
 
     private Estudiante obtenerEstudiante(Long id) {

@@ -2,6 +2,8 @@ package sv.CCA.Asistencia_API.service;
 
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,18 +25,21 @@ public class MatriculaService {
     private final EstudianteRepository estudianteRepository;
     private final SeccionRepository seccionRepository;
     private final PeriodoEscolarRepository periodoEscolarRepository;
+    private final AuditoriaGeneralService auditoriaGeneralService;
 
     public MatriculaService(
-            MatriculaRepository matriculaRepository,
-            EstudianteRepository estudianteRepository,
-            SeccionRepository seccionRepository,
-            PeriodoEscolarRepository periodoEscolarRepository) {
+        MatriculaRepository matriculaRepository,
+        EstudianteRepository estudianteRepository,
+        SeccionRepository seccionRepository,
+        PeriodoEscolarRepository periodoEscolarRepository,
+        AuditoriaGeneralService auditoriaGeneralService) {
 
         this.matriculaRepository = matriculaRepository;
         this.estudianteRepository = estudianteRepository;
         this.seccionRepository = seccionRepository;
         this.periodoEscolarRepository = periodoEscolarRepository;
-    }
+        this.auditoriaGeneralService = auditoriaGeneralService;
+        }
 
     @Transactional
     public MatriculaResponse registrar(RegistroMatriculaRequest request) {
@@ -63,6 +68,16 @@ public class MatriculaService {
 
         matricula = matriculaRepository.save(matricula);
 
+        registrarAuditoria(
+                "CREAR",
+                matricula,
+                "Se registró la matrícula del estudiante "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+                        + " en la sección " + seccion.getNombre()
+                        + " para el período escolar " + periodo.getNombre()
+        );
+
         return convertirResponse(matricula);
     }
 
@@ -87,6 +102,12 @@ public class MatriculaService {
     public MatriculaResponse actualizar(Long id, RegistroMatriculaRequest request) {
 
         Matricula matricula = obtenerMatricula(id);
+
+        String datosAnteriores =
+                "Estudiante: " + matricula.getEstudiante().getNombres()
+                + " " + matricula.getEstudiante().getApellidos()
+                + ", sección: " + matricula.getSeccion().getNombre()
+                + ", período: " + matricula.getPeriodoEscolar().getNombre();
 
         if (!matricula.getEstado().equals("ACTIVA")) {
             throw new IllegalArgumentException(
@@ -113,6 +134,18 @@ public class MatriculaService {
         matricula.setFechaMatricula(request.getFechaMatricula());
 
         matricula = matriculaRepository.save(matricula);
+
+        registrarAuditoria(
+                "MODIFICAR",
+                matricula,
+                "Se modificó la matrícula con ID "
+                        + matricula.getId()
+                        + ". Datos anteriores: " + datosAnteriores
+                        + ". Nueva sección: " + seccion.getNombre()
+                        + ". Nuevo estudiante: "
+                        + estudiante.getNombres() + " "
+                        + estudiante.getApellidos()
+        );
 
         return convertirResponse(matricula);
     }
@@ -141,6 +174,18 @@ public class MatriculaService {
         matricula.setEstado(nuevoEstado);
 
         matricula = matriculaRepository.save(matricula);
+
+        registrarAuditoria(
+                "CAMBIAR_ESTADO",
+                matricula,
+                "Se cambió el estado de la matrícula "
+                        + matricula.getId()
+                        + " del estudiante "
+                        + matricula.getEstudiante().getNombres() + " "
+                        + matricula.getEstudiante().getApellidos()
+                        + ". Estado anterior: " + estadoActual
+                        + ". Estado nuevo: " + nuevoEstado
+        );
 
         return convertirResponse(matricula);
     }
@@ -185,6 +230,23 @@ public class MatriculaService {
                 .stream()
                 .map(this::convertirResponse)
                 .toList();
+    }
+
+    private void registrarAuditoria(
+        String accion,
+        Matricula matricula,
+        String detalle) {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        auditoriaGeneralService.registrar(
+                authentication,
+                accion,
+                "MATRICULA",
+                matricula.getId().toString(),
+                detalle
+        );
     }
 
     private Matricula obtenerMatricula(Long id) {
