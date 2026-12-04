@@ -1,5 +1,6 @@
 package sv.CCA.Asistencia_API.service;
 
+import sv.CCA.Asistencia_API.service.AuditoriaGeneralService;
 import java.time.LocalDateTime;
 import java.util.List;
 import sv.CCA.Asistencia_API.entity.Justificacion;
@@ -30,6 +31,7 @@ public class JustificacionService {
     private final UsuarioRepository usuarioRepository;
     private final AuditoriaRepository auditoriaRepository;
     private final NotificacionService notificacionService;
+    private final AuditoriaGeneralService auditoriaGeneralService;
 
     public JustificacionService(
         JustificacionRepository justificacionRepository,
@@ -37,7 +39,8 @@ public class JustificacionService {
         EstudianteRepository estudianteRepository,
         UsuarioRepository usuarioRepository,
         AuditoriaRepository auditoriaRepository,
-        NotificacionService notificacionService
+        NotificacionService notificacionService,
+        AuditoriaGeneralService auditoriaGeneralService
     ) {
         this.justificacionRepository = justificacionRepository;
         this.asistenciaRepository = asistenciaRepository;
@@ -45,6 +48,7 @@ public class JustificacionService {
         this.usuarioRepository = usuarioRepository;
         this.auditoriaRepository = auditoriaRepository;
         this.notificacionService = notificacionService;
+        this.auditoriaGeneralService = auditoriaGeneralService;
     }
 
     // Registrar una justificación en nombre del estudiante
@@ -97,15 +101,23 @@ public class JustificacionService {
         Justificacion justificacion =
             new Justificacion();
 
-        justificacion.setAsistencia(asistencia);
-        justificacion.setEstudiante(estudiante);
-        justificacion.setRegistradoPor(usuario);
-        justificacion.setDescripcion(solicitud.descripcion());
-        justificacion.setDocumentoUrl(solicitud.documentoUrl());
-        justificacion.setEstado("PENDIENTE");
+            justificacion.setAsistencia(asistencia);
+            justificacion.setEstudiante(estudiante);
+            justificacion.setRegistradoPor(usuario);
+            justificacion.setDescripcion(solicitud.descripcion());
+            justificacion.setDocumentoUrl(solicitud.documentoUrl());
+            justificacion.setEstado("PENDIENTE");
 
-        Justificacion guardada = justificacionRepository.saveAndFlush(justificacion);
+            Justificacion guardada = justificacionRepository.saveAndFlush(justificacion);
 
+            auditoriaGeneralService.registrar(
+            authentication,
+            "CREAR",
+            "JUSTIFICACION",
+            guardada.getId().toString(),
+            "Se registró una justificación para el estudiante "
+                + estudiante.getNombres() + " " + estudiante.getApellidos()
+        );
         // Generar notificación de justificación registrada
         notificacionService.registrarJustificacion(
             guardada,
@@ -229,6 +241,15 @@ public class JustificacionService {
 
         Justificacion guardada = justificacionRepository.saveAndFlush(justificacion);
 
+        auditoriaGeneralService.registrar(
+            authentication,
+            "APROBAR",
+            "JUSTIFICACION",
+            guardada.getId().toString(),
+            "Se aprobó la justificación del estudiante "
+                + justificacion.getEstudiante().getNombres() + " "
+                + justificacion.getEstudiante().getApellidos()
+        );
         // Generar notificación de justificación aprobada
         notificacionService.registrarJustificacion(
             guardada,
@@ -262,6 +283,15 @@ public class JustificacionService {
         );
 
         Justificacion guardada = justificacionRepository.saveAndFlush(justificacion);
+        auditoriaGeneralService.registrar(
+            authentication,
+            "RECHAZAR",
+            "JUSTIFICACION",
+            guardada.getId().toString(),
+            "Se rechazó la justificación del estudiante "
+                + justificacion.getEstudiante().getNombres() + " "
+                + justificacion.getEstudiante().getApellidos()
+        );
 
         // Generar notificación de justificación rechazada
         notificacionService.registrarJustificacion(

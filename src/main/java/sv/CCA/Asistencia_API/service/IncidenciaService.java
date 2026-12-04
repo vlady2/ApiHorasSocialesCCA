@@ -39,6 +39,7 @@ public class IncidenciaService {
     private final AsignacionSecRepository asignacionSecRepository;
     private final DocenteOftRepository docenteOftRepository;
     private final NotificacionService notificacionService;
+    private final AuditoriaGeneralService auditoriaGeneralService;
 
     public IncidenciaService(
         IncidenciaRepository incidenciaRepository,
@@ -49,7 +50,8 @@ public class IncidenciaService {
         MatriculaRepository matriculaRepository,
         AsignacionSecRepository asignacionSecRepository,
         DocenteOftRepository docenteOftRepository,
-        NotificacionService notificacionService
+        NotificacionService notificacionService,
+        AuditoriaGeneralService auditoriaGeneralService
     ) {
         this.incidenciaRepository = incidenciaRepository;
         this.estudianteRepository = estudianteRepository;
@@ -60,6 +62,7 @@ public class IncidenciaService {
         this.asignacionSecRepository = asignacionSecRepository;
         this.docenteOftRepository = docenteOftRepository;
         this.notificacionService = notificacionService;
+        this.auditoriaGeneralService = auditoriaGeneralService;
     }
 
     // Registrar una incidencia
@@ -140,6 +143,15 @@ public class IncidenciaService {
 
         Incidencia guardada = incidenciaRepository.save(incidencia);
 
+        auditoriaGeneralService.registrar(
+            authentication,
+            "CREAR",
+            "INCIDENCIA",
+            guardada.getId().toString(),
+            "Se registró una incidencia para el estudiante "
+                + estudiante.getNombres() + " "
+                + estudiante.getApellidos()
+        );
         // Generar notificación automática para el responsable
         notificacionService.registrarIncidencia(guardada);
 
@@ -220,7 +232,17 @@ public class IncidenciaService {
 
         incidencia.setDescripcion(solicitud.descripcion().trim());
 
-        return incidenciaRepository.save(incidencia);
+        Incidencia guardada = incidenciaRepository.save(incidencia);
+
+        auditoriaGeneralService.registrar(
+            authentication,
+            "MODIFICAR",
+            "INCIDENCIA",
+            guardada.getId().toString(),
+            "Se modificó la descripción de la incidencia"
+        );
+
+        return guardada;
     }
 
     // Cambiar el estado de una incidencia
@@ -244,7 +266,18 @@ public class IncidenciaService {
 
         incidencia.setEstado(estadoNuevo);
 
-        return incidenciaRepository.save(incidencia);
+        Incidencia guardada = incidenciaRepository.save(incidencia);
+
+        auditoriaGeneralService.registrar(
+            authentication,
+            "CAMBIAR_ESTADO",
+            "INCIDENCIA",
+            guardada.getId().toString(),
+            "Se cambió el estado de la incidencia de "
+                + estadoActual + " a " + estadoNuevo
+        );
+
+        return guardada;
     }
 
     private void validarTransicionEstado(

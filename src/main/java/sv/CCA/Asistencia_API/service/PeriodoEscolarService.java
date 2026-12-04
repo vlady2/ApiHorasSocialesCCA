@@ -1,10 +1,11 @@
-
 package sv.CCA.Asistencia_API.service;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import sv.CCA.Asistencia_API.dto.RegistroPeriodoEscolarRequest;
 import sv.CCA.Asistencia_API.entity.PeriodoEscolar;
@@ -14,9 +15,14 @@ import sv.CCA.Asistencia_API.repository.PeriodoEscolarRepository;
 public class PeriodoEscolarService {
 
     private final PeriodoEscolarRepository periodoEscolarRepository;
+    private final AuditoriaGeneralService auditoriaGeneralService;
 
-    public PeriodoEscolarService(PeriodoEscolarRepository periodoEscolarRepository) {
+    public PeriodoEscolarService(
+        PeriodoEscolarRepository periodoEscolarRepository,
+        AuditoriaGeneralService auditoriaGeneralService
+    ) {
         this.periodoEscolarRepository = periodoEscolarRepository;
+        this.auditoriaGeneralService = auditoriaGeneralService;
     }
 
     @Transactional(readOnly = true)
@@ -29,6 +35,7 @@ public class PeriodoEscolarService {
         return periodoEscolarRepository.findById(id).orElse(null);
     }
 
+    // Registrar un período escolar
     @Transactional
     public PeriodoEscolar guardar(RegistroPeriodoEscolarRequest solicitud) {
 
@@ -49,18 +56,32 @@ public class PeriodoEscolarService {
         periodo.setFechaFin(solicitud.fechaFin());
         periodo.setActivo(true);
 
-        return periodoEscolarRepository.save(periodo);
+        PeriodoEscolar guardado = periodoEscolarRepository.save(periodo);
+
+        registrarAuditoria(
+            "CREAR",
+            guardado,
+            "Se creó el período escolar: " + guardado.getNombre()
+        );
+
+        return guardado;
     }
 
+    // Actualizar un período escolar
     @Transactional
-    public PeriodoEscolar actualizar(Long id, RegistroPeriodoEscolarRequest solicitud) {
+    public PeriodoEscolar actualizar(
+        Long id,
+        RegistroPeriodoEscolarRequest solicitud
+    ) {
 
         PeriodoEscolar periodo = periodoEscolarRepository.findById(id)
-                .orElse(null);
+            .orElse(null);
 
         if (periodo == null) {
             return null;
         }
+
+        String nombreAnterior = periodo.getNombre();
 
         String nombre = solicitud.nombre().trim();
 
@@ -76,14 +97,24 @@ public class PeriodoEscolarService {
         periodo.setFechaInicio(solicitud.fechaInicio());
         periodo.setFechaFin(solicitud.fechaFin());
 
-        return periodoEscolarRepository.save(periodo);
+        PeriodoEscolar guardado = periodoEscolarRepository.save(periodo);
+
+        registrarAuditoria(
+            "MODIFICAR",
+            guardado,
+            "Se modificó el período escolar. Nombre anterior: "
+                + nombreAnterior + ". Nombre nuevo: " + guardado.getNombre()
+        );
+
+        return guardado;
     }
 
+    // Desactivar un período escolar
     @Transactional
     public PeriodoEscolar desactivar(Long id) {
 
         PeriodoEscolar periodo = periodoEscolarRepository.findById(id)
-                .orElse(null);
+            .orElse(null);
 
         if (periodo == null) {
             return null;
@@ -91,14 +122,23 @@ public class PeriodoEscolarService {
 
         periodo.setActivo(false);
 
-        return periodoEscolarRepository.save(periodo);
+        PeriodoEscolar guardado = periodoEscolarRepository.save(periodo);
+
+        registrarAuditoria(
+            "DESACTIVAR",
+            guardado,
+            "Se desactivó el período escolar: " + guardado.getNombre()
+        );
+
+        return guardado;
     }
 
+    // Activar un período escolar
     @Transactional
     public PeriodoEscolar activar(Long id) {
 
         PeriodoEscolar periodo = periodoEscolarRepository.findById(id)
-                .orElse(null);
+            .orElse(null);
 
         if (periodo == null) {
             return null;
@@ -106,7 +146,34 @@ public class PeriodoEscolarService {
 
         periodo.setActivo(true);
 
-        return periodoEscolarRepository.save(periodo);
+        PeriodoEscolar guardado = periodoEscolarRepository.save(periodo);
+
+        registrarAuditoria(
+            "ACTIVAR",
+            guardado,
+            "Se activó el período escolar: " + guardado.getNombre()
+        );
+
+        return guardado;
+    }
+
+    // Registrar acciones en la auditoría general
+    private void registrarAuditoria(
+        String accion,
+        PeriodoEscolar periodo,
+        String detalle
+    ) {
+
+        Authentication authentication =
+            SecurityContextHolder.getContext().getAuthentication();
+
+        auditoriaGeneralService.registrar(
+            authentication,
+            accion,
+            "PERIODO_ESCOLAR",
+            periodo.getId().toString(),
+            detalle
+        );
     }
 
     private void validarFechas(RegistroPeriodoEscolarRequest solicitud) {
