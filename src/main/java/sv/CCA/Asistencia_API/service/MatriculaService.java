@@ -50,7 +50,7 @@ public class MatriculaService {
 
         PeriodoEscolar periodo = obtenerPeriodoActivo(request.getPeriodoId());
 
-        validarFechaMatricula(request.getFechaMatricula(), periodo);
+        //validarFechaMatricula(request.getFechaMatricula(), periodo);
 
         validarMatriculaExistente(
                 request.getEstudianteId(),
@@ -120,7 +120,7 @@ public class MatriculaService {
 
         PeriodoEscolar periodo = obtenerPeriodoActivo(request.getPeriodoId());
 
-        validarFechaMatricula(request.getFechaMatricula(), periodo);
+        //validarFechaMatricula(request.getFechaMatricula(), periodo);
 
         validarMatriculaExistente(
                 request.getEstudianteId(),
@@ -298,7 +298,7 @@ public class MatriculaService {
         return periodo;
     }
 
-    private void validarFechaMatricula(
+    /*private void validarFechaMatricula(
             java.time.LocalDate fecha, PeriodoEscolar periodo) {
 
         if (fecha.isBefore(periodo.getFechaInicio())
@@ -307,7 +307,7 @@ public class MatriculaService {
             throw new IllegalArgumentException(
                     "La fecha de matrícula debe estar dentro del período escolar");
         }
-    }
+    }*/
 
     private void validarMatriculaExistente(
             Long estudianteId, Long periodoId, Long matriculaId) {
