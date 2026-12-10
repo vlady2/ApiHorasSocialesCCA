@@ -1,4 +1,3 @@
-
 package sv.CCA.Asistencia_API.service;
 
 import java.time.LocalDate;
@@ -53,6 +52,7 @@ public class DocenteOftService {
 
         validarDocenteActivo(usuario);
         validarOfertaActiva(oferta);
+        validarOfertaBachillerato(oferta);
 
         boolean existe =
             docenteOftRepository.existsByUsuario_IdAndOferta_Id(
@@ -94,6 +94,7 @@ public class DocenteOftService {
 
         validarDocenteActivo(usuario);
         validarOfertaActiva(oferta);
+        validarOfertaBachillerato(oferta);
 
         boolean duplicada =
             docenteOftRepository
@@ -143,6 +144,22 @@ public class DocenteOftService {
 
         validarDocenteActivo(asignacion.getUsuario());
         validarOfertaActiva(asignacion.getOferta());
+        validarOfertaBachillerato(asignacion.getOferta());
+
+        boolean duplicada =
+            docenteOftRepository
+                .existsByUsuario_IdAndOferta_IdAndIdNot(
+                    asignacion.getUsuario().getId(),
+                    asignacion.getOferta().getId(),
+                    id
+                );
+
+        if (duplicada) {
+            throw new IllegalArgumentException(
+                "No se puede activar esta asignación porque el docente "
+                + "ya tiene un registro para esta oferta."
+            );
+        }
 
         asignacion.setActivo(true);
 
@@ -191,6 +208,30 @@ public class DocenteOftService {
         if (!Boolean.TRUE.equals(oferta.getActiva())) {
             throw new IllegalArgumentException(
                 "No se puede utilizar una oferta de asignatura inactiva."
+            );
+        }
+    }
+
+    // Validar que la oferta pertenezca a Bachillerato
+    private void validarOfertaBachillerato(OfertaAsg oferta) {
+
+        if (oferta.getSeccion() == null
+                || oferta.getSeccion().getNivelEducativo() == null
+                || oferta.getSeccion().getNivelEducativo().getNombre() == null) {
+
+            throw new IllegalArgumentException(
+                "La oferta no tiene una sección o nivel educativo válido."
+            );
+        }
+
+        String nivel = oferta.getSeccion()
+                .getNivelEducativo()
+                .getNombre()
+                .trim();
+
+        if (!"Bachillerato".equalsIgnoreCase(nivel)) {
+            throw new IllegalArgumentException(
+                "Solo se pueden asignar docentes por asignatura a secciones de Bachillerato."
             );
         }
     }

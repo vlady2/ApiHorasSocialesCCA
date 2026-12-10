@@ -16,6 +16,7 @@ import sv.CCA.Asistencia_API.service.OfertaAsgService;
 
 @RestController
 @RequestMapping("/api/OfertasAsignatura")
+@PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
 public class OfertaAsgController {
 
     private final OfertaAsgService ofertaAsgService;
@@ -50,7 +51,6 @@ public class OfertaAsgController {
 
     // Registrar una oferta
     @PostMapping
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<OfertaAsgResponse> guardar(
             @Valid @RequestBody RegistroOfertaAsgRequest solicitud) {
 
@@ -63,7 +63,6 @@ public class OfertaAsgController {
 
     // Actualizar una oferta
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<OfertaAsgResponse> actualizar(
             @PathVariable Long id,
             @Valid @RequestBody RegistroOfertaAsgRequest solicitud) {
@@ -79,7 +78,6 @@ public class OfertaAsgController {
 
     // Desactivar una oferta
     @PatchMapping("/{id}/desactivar")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<OfertaAsgResponse> desactivar(
             @PathVariable Long id) {
 
@@ -94,7 +92,6 @@ public class OfertaAsgController {
 
     // Activar una oferta
     @PatchMapping("/{id}/activar")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<OfertaAsgResponse> activar(
             @PathVariable Long id) {
 

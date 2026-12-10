@@ -11,6 +11,23 @@ import sv.CCA.Asistencia_API.entity.AsignacionSec;
 public interface AsignacionSecRepository
         extends JpaRepository<AsignacionSec, Long> {
 
+    // Verificar si una sección ya tiene un docente activo
+    // durante un período escolar.
+    boolean existsBySeccion_IdAndPeriodo_IdAndActivoTrue(
+        Long seccionId,
+        Long periodoId
+    );
+
+    // Verificar si existe otro docente activo en esa sección,
+    // excluyendo la asignación que estamos actualizando.
+    boolean existsBySeccion_IdAndPeriodo_IdAndActivoTrueAndIdNot(
+        Long seccionId,
+        Long periodoId,
+        Long id
+    );
+
+    // Verificar si el docente ya tiene una asignación
+    // para esa sección y período, aunque esté inactiva.
     boolean existsByUsuario_IdAndSeccion_IdAndPeriodo_Id(
         Long usuarioId,
         Long seccionId,
@@ -24,6 +41,7 @@ public interface AsignacionSecRepository
         Long id
     );
 
+    // Verificar si un docente tiene asignación activa.
     @Query("""
         SELECT COUNT(a) > 0
         FROM AsignacionSec a
@@ -32,11 +50,9 @@ public interface AsignacionSecRepository
         AND a.periodo.id = :periodoId
         AND a.activo = true
     """)
-
     boolean tieneAsignacionActiva(
         @Param("usuarioId") Long usuarioId,
         @Param("seccionId") Long seccionId,
         @Param("periodoId") Long periodoId
     );
-
 }

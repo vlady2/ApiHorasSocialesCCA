@@ -3,17 +3,11 @@ package sv.CCA.Asistencia_API.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.PatchMapping;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import sv.CCA.Asistencia_API.dto.RegistroSeccionRequest;
 import sv.CCA.Asistencia_API.dto.SeccionResponse;
@@ -30,15 +24,21 @@ public class SeccionController {
         this.seccionService = seccionService;
     }
 
+    // Listar secciones
     @GetMapping
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR', 'DOCENTE')")
     public List<SeccionResponse> listar() {
+
         return seccionService.listar().stream()
                 .map(this::convertirRespuesta)
                 .toList();
     }
 
+    // Buscar sección por ID
     @GetMapping("/{id}")
-    public ResponseEntity<SeccionResponse> buscarPorId(@PathVariable Long id) {
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR', 'DOCENTE')")
+    public ResponseEntity<SeccionResponse> buscarPorId(
+            @PathVariable Long id) {
 
         Seccion seccion = seccionService.buscarPorId(id);
 
@@ -49,6 +49,7 @@ public class SeccionController {
         return ResponseEntity.ok(convertirRespuesta(seccion));
     }
 
+    // Registrar sección
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PostMapping
     public ResponseEntity<SeccionResponse> guardar(
@@ -60,6 +61,7 @@ public class SeccionController {
                 .body(convertirRespuesta(seccion));
     }
 
+    // Actualizar sección
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PutMapping("/{id}")
     public ResponseEntity<SeccionResponse> actualizar(
@@ -75,9 +77,11 @@ public class SeccionController {
         return ResponseEntity.ok(convertirRespuesta(seccion));
     }
 
+    // Desactivar sección
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PatchMapping("/{id}/desactivar")
-    public ResponseEntity<SeccionResponse> desactivar(@PathVariable Long id) {
+    public ResponseEntity<SeccionResponse> desactivar(
+            @PathVariable Long id) {
 
         Seccion seccion = seccionService.desactivar(id);
 
@@ -88,9 +92,11 @@ public class SeccionController {
         return ResponseEntity.ok(convertirRespuesta(seccion));
     }
 
+    // Activar sección
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     @PatchMapping("/{id}/activar")
-    public ResponseEntity<SeccionResponse> activar(@PathVariable Long id) {
+    public ResponseEntity<SeccionResponse> activar(
+            @PathVariable Long id) {
 
         Seccion seccion = seccionService.activar(id);
 
@@ -101,6 +107,7 @@ public class SeccionController {
         return ResponseEntity.ok(convertirRespuesta(seccion));
     }
 
+    // Convertir entidad a DTO de respuesta
     private SeccionResponse convertirRespuesta(Seccion seccion) {
 
         return new SeccionResponse(

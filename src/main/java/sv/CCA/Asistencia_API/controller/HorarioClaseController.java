@@ -23,7 +23,9 @@ public class HorarioClaseController {
         this.horarioService = horarioService;
     }
 
+    // Listar horarios
     @GetMapping
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR', 'DOCENTE')")
     public ResponseEntity<List<HorarioClaseResponse>> listar() {
 
         List<HorarioClaseResponse> respuesta = horarioService.listar()
@@ -34,7 +36,9 @@ public class HorarioClaseController {
         return ResponseEntity.ok(respuesta);
     }
 
+    // Buscar horario por ID
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR', 'DOCENTE')")
     public ResponseEntity<HorarioClaseResponse> buscarPorId(
             @PathVariable Long id) {
 
@@ -47,6 +51,7 @@ public class HorarioClaseController {
         return ResponseEntity.ok(convertirRespuesta(horario));
     }
 
+    // Registrar horario
     @PostMapping
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<HorarioClaseResponse> guardar(
@@ -58,6 +63,7 @@ public class HorarioClaseController {
             .body(convertirRespuesta(horario));
     }
 
+    // Actualizar horario
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<HorarioClaseResponse> actualizar(
@@ -73,6 +79,7 @@ public class HorarioClaseController {
         return ResponseEntity.ok(convertirRespuesta(horario));
     }
 
+    // Desactivar horario
     @PatchMapping("/{id}/desactivar")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<HorarioClaseResponse> desactivar(
@@ -87,6 +94,7 @@ public class HorarioClaseController {
         return ResponseEntity.ok(convertirRespuesta(horario));
     }
 
+    // Activar horario
     @PatchMapping("/{id}/activar")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<HorarioClaseResponse> activar(
@@ -101,6 +109,7 @@ public class HorarioClaseController {
         return ResponseEntity.ok(convertirRespuesta(horario));
     }
 
+    // Convertir entidad a DTO de respuesta
     private HorarioClaseResponse convertirRespuesta(HorarioClase horario) {
 
         Long ofertaId = null;

@@ -16,6 +16,7 @@ import sv.CCA.Asistencia_API.service.AsignacionSecService;
 
 @RestController
 @RequestMapping("/api/asignacionesSeccion")
+@PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
 public class AsignacionSecController {
 
     private final AsignacionSecService asignacionService;
@@ -53,7 +54,6 @@ public class AsignacionSecController {
 
     // REGISTRAR ASIGNACION
     @PostMapping
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<AsignacionSecResponse> guardar(
             @Valid @RequestBody RegistroAsignacionSecRequest solicitud) {
 
@@ -66,7 +66,6 @@ public class AsignacionSecController {
 
     // ACTUALIZAR ASIGNACION
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<AsignacionSecResponse> actualizar(
             @PathVariable Long id,
             @Valid @RequestBody RegistroAsignacionSecRequest solicitud) {
@@ -83,7 +82,6 @@ public class AsignacionSecController {
 
     // DESACTIVAR ASIGNACION
     @PatchMapping("/{id}/desactivar")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<AsignacionSecResponse> desactivar(
             @PathVariable Long id) {
 
@@ -98,7 +96,6 @@ public class AsignacionSecController {
 
     // ACTIVAR ASIGNACION
     @PatchMapping("/{id}/activar")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<AsignacionSecResponse> activar(
             @PathVariable Long id) {
 

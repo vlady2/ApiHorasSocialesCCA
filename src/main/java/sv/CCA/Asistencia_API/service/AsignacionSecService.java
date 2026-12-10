@@ -37,11 +37,13 @@ public class AsignacionSecService {
     }
 
     // LISTAR TODAS LAS ASIGNACIONES
+    @Transactional(readOnly = true)
     public List<AsignacionSec> listar() {
         return asignacionRepository.findAll();
     }
 
     // BUSCAR ASIGNACION POR ID
+    @Transactional(readOnly = true)
     public AsignacionSec buscarPorId(Long id) {
         return asignacionRepository.findById(id).orElse(null);
     }
@@ -58,13 +60,7 @@ public class AsignacionSecService {
         validarSeccion(seccion);
         validarPeriodo(periodo);
 
-        if (asignacionRepository.existsByUsuario_IdAndSeccion_IdAndPeriodo_Id(
-                usuario.getId(), seccion.getId(), periodo.getId())) {
-
-            throw new IllegalArgumentException(
-                "Este docente ya tiene una asignación registrada para esta sección y período escolar."
-            );
-        }
+        validarUnicoDocenteActivo(seccion, periodo, null);
 
         AsignacionSec asignacion = new AsignacionSec();
 
@@ -97,17 +93,8 @@ public class AsignacionSecService {
         validarSeccion(seccion);
         validarPeriodo(periodo);
 
-        if (asignacionRepository
-                .existsByUsuario_IdAndSeccion_IdAndPeriodo_IdAndIdNot(
-                    usuario.getId(),
-                    seccion.getId(),
-                    periodo.getId(),
-                    id
-                )) {
-
-            throw new IllegalArgumentException(
-                "Ya existe otra asignación con ese docente, sección y período escolar."
-            );
+        if (Boolean.TRUE.equals(asignacion.getActivo())) {
+            validarUnicoDocenteActivo(seccion, periodo, id);
         }
 
         asignacion.setUsuario(usuario);
@@ -146,9 +133,50 @@ public class AsignacionSecService {
         validarSeccion(asignacion.getSeccion());
         validarPeriodo(asignacion.getPeriodo());
 
+        validarUnicoDocenteActivo(
+            asignacion.getSeccion(),
+            asignacion.getPeriodo(),
+            id
+        );
+
         asignacion.setActivo(true);
 
         return asignacionRepository.save(asignacion);
+    }
+
+    // VALIDAR QUE SOLO EXISTA UN DOCENTE ACTIVO POR SECCION
+    private void validarUnicoDocenteActivo(
+            Seccion seccion,
+            PeriodoEscolar periodo,
+            Long idExcluir) {
+
+        boolean existeOtroDocente;
+
+        if (idExcluir == null) {
+
+            existeOtroDocente =
+                asignacionRepository.existsBySeccion_IdAndPeriodo_IdAndActivoTrue(
+                    seccion.getId(),
+                    periodo.getId()
+                );
+
+        } else {
+
+            existeOtroDocente =
+                asignacionRepository
+                    .existsBySeccion_IdAndPeriodo_IdAndActivoTrueAndIdNot(
+                        seccion.getId(),
+                        periodo.getId(),
+                        idExcluir
+                    );
+        }
+
+        if (existeOtroDocente) {
+            throw new IllegalArgumentException(
+                "Esta sección ya tiene un maestro guía activo para el período escolar seleccionado. "
+                + "Primero debe desactivar la asignación anterior."
+            );
+        }
     }
 
     // BUSCAR DOCENTE
@@ -202,6 +230,27 @@ public class AsignacionSecService {
         if (!Boolean.TRUE.equals(seccion.getActivo())) {
             throw new IllegalArgumentException(
                 "No se puede asignar una sección que está inactiva."
+            );
+        }
+
+        if (seccion.getNivelEducativo() == null
+                || seccion.getNivelEducativo().getNombre() == null) {
+
+            throw new IllegalArgumentException(
+                "La sección no tiene un nivel educativo válido."
+            );
+        }
+
+        String nivel = seccion.getNivelEducativo()
+                .getNombre()
+                .trim();
+
+        if (!"Parvularia".equalsIgnoreCase(nivel)
+                && !"Tercer Ciclo".equalsIgnoreCase(nivel)) {
+
+            throw new IllegalArgumentException(
+                "Las asignaciones de maestro guía solamente están permitidas "
+                + "para Parvularia y Tercer Ciclo."
             );
         }
     }

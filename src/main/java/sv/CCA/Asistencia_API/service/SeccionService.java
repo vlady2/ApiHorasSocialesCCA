@@ -33,23 +33,24 @@ public class SeccionService {
         return seccionRepository.findById(id).orElse(null);
     }
 
+    // REGISTRAR SECCION
     @Transactional
     public Seccion guardar(RegistroSeccionRequest solicitud) {
 
-        String grado = solicitud.grado().trim();
-        String nombre = solicitud.nombre().trim();
+        String grado = validarTexto(solicitud.grado(), "El grado");
+        String nombre = validarTexto(solicitud.nombre(), "El nombre de la sección");
+
+        NivelEducativo nivelEducativo = buscarNivel(solicitud.nivelEducativoId());
+
+        validarNivelEducativo(nivelEducativo);
 
         if (seccionRepository.existsByNivelEducativo_IdAndGradoIgnoreCaseAndNombreIgnoreCase(
-                solicitud.nivelEducativoId(), grado, nombre)) {
+                nivelEducativo.getId(), grado, nombre)) {
+
             throw new IllegalArgumentException(
                 "Ya existe una sección con ese nombre para el grado y nivel educativo seleccionados."
             );
         }
-
-        NivelEducativo nivelEducativo = nidelEducativoRepository.findById(solicitud.nivelEducativoId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                    "El nivel educativo seleccionado no existe."
-                ));
 
         Seccion seccion = new Seccion();
         seccion.setNivelEducativo(nivelEducativo);
@@ -59,6 +60,8 @@ public class SeccionService {
 
         return seccionRepository.save(seccion);
     }
+
+    // ACTUALIZAR SECCION
     @Transactional
     public Seccion actualizar(Long id, RegistroSeccionRequest solicitud) {
 
@@ -69,20 +72,20 @@ public class SeccionService {
             return null;
         }
 
-        String grado = solicitud.grado().trim();
-        String nombre = solicitud.nombre().trim();
+        String grado = validarTexto(solicitud.grado(), "El grado");
+        String nombre = validarTexto(solicitud.nombre(), "El nombre de la sección");
+
+        NivelEducativo nivelEducativo = buscarNivel(solicitud.nivelEducativoId());
+
+        validarNivelEducativo(nivelEducativo);
 
         if (seccionRepository.existsByNivelEducativo_IdAndGradoIgnoreCaseAndNombreIgnoreCaseAndIdNot(
-                solicitud.nivelEducativoId(), grado, nombre, id)) {
+                nivelEducativo.getId(), grado, nombre, id)) {
+
             throw new IllegalArgumentException(
                 "Ya existe una sección con ese nombre para el grado y nivel educativo seleccionados."
             );
         }
-
-        NivelEducativo nivelEducativo = nidelEducativoRepository.findById(solicitud.nivelEducativoId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                    "El nivel educativo seleccionado no existe."
-                ));
 
         seccion.setNivelEducativo(nivelEducativo);
         seccion.setNombre(nombre);
@@ -91,6 +94,7 @@ public class SeccionService {
         return seccionRepository.save(seccion);
     }
 
+    // DESACTIVAR SECCION
     @Transactional
     public Seccion desactivar(Long id) {
 
@@ -106,6 +110,7 @@ public class SeccionService {
         return seccionRepository.save(seccion);
     }
 
+    // ACTIVAR SECCION
     @Transactional
     public Seccion activar(Long id) {
 
@@ -116,8 +121,63 @@ public class SeccionService {
             return null;
         }
 
+        validarNivelEducativo(seccion.getNivelEducativo());
+
+        if (seccionRepository.existsByNivelEducativo_IdAndGradoIgnoreCaseAndNombreIgnoreCaseAndIdNot(
+                seccion.getNivelEducativo().getId(),
+                seccion.getGrado(),
+                seccion.getNombre(),
+                id)) {
+
+            throw new IllegalArgumentException(
+                "No se puede activar la sección porque ya existe otra sección con el mismo nombre, grado y nivel educativo."
+            );
+        }
+
         seccion.setActivo(true);
 
         return seccionRepository.save(seccion);
+    }
+
+    // BUSCAR NIVEL EDUCATIVO
+    private NivelEducativo buscarNivel(Long nivelEducativoId) {
+
+        return nidelEducativoRepository.findById(nivelEducativoId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                    "El nivel educativo seleccionado no existe."
+                ));
+    }
+
+    // VALIDAR NIVEL EDUCATIVO
+    private void validarNivelEducativo(NivelEducativo nivelEducativo) {
+
+        if (nivelEducativo == null || nivelEducativo.getNombre() == null) {
+            throw new IllegalArgumentException(
+                "El nivel educativo seleccionado no es válido."
+            );
+        }
+
+        String nombreNivel = nivelEducativo.getNombre().trim();
+
+        if (!nombreNivel.equalsIgnoreCase("Parvularia")
+                && !nombreNivel.equalsIgnoreCase("Tercer Ciclo")
+                && !nombreNivel.equalsIgnoreCase("Bachillerato")) {
+
+            throw new IllegalArgumentException(
+                "El nivel educativo no está habilitado para registrar secciones."
+            );
+        }
+    }
+
+    // VALIDAR TEXTOS
+    private String validarTexto(String valor, String campo) {
+
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                campo + " es obligatorio."
+            );
+        }
+
+        return valor.trim();
     }
 }

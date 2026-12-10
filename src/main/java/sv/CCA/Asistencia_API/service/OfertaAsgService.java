@@ -35,19 +35,19 @@ public class OfertaAsgService {
         this.periodoEscolarRepository = periodoEscolarRepository;
     }
 
-    // Listar todas las ofertas
+    // LISTAR TODAS LAS OFERTAS
     @Transactional(readOnly = true)
     public List<OfertaAsg> listar() {
         return ofertaAsgRepository.findAll();
     }
 
-    // Buscar una oferta por ID
+    // BUSCAR OFERTA POR ID
     @Transactional(readOnly = true)
     public OfertaAsg buscarPorId(Long id) {
         return ofertaAsgRepository.findById(id).orElse(null);
     }
 
-    // Registrar una oferta
+    // REGISTRAR OFERTA
     @Transactional
     public OfertaAsg guardar(RegistroOfertaAsgRequest solicitud) {
 
@@ -64,6 +64,7 @@ public class OfertaAsgService {
         );
 
         OfertaAsg oferta = new OfertaAsg();
+
         oferta.setAsignatura(asignatura);
         oferta.setSeccion(seccion);
         oferta.setPeriodo(periodo);
@@ -72,9 +73,11 @@ public class OfertaAsgService {
         return ofertaAsgRepository.save(oferta);
     }
 
-    // Actualizar una oferta
+    // ACTUALIZAR OFERTA
     @Transactional
-    public OfertaAsg actualizar(Long id, RegistroOfertaAsgRequest solicitud) {
+    public OfertaAsg actualizar(
+            Long id,
+            RegistroOfertaAsgRequest solicitud) {
 
         OfertaAsg oferta = buscarPorId(id);
 
@@ -110,7 +113,7 @@ public class OfertaAsgService {
         return ofertaAsgRepository.save(oferta);
     }
 
-    // Desactivar una oferta
+    // DESACTIVAR OFERTA
     @Transactional
     public OfertaAsg desactivar(Long id) {
 
@@ -125,7 +128,7 @@ public class OfertaAsgService {
         return ofertaAsgRepository.save(oferta);
     }
 
-    // Activar una oferta
+    // ACTIVAR OFERTA
     @Transactional
     public OfertaAsg activar(Long id) {
 
@@ -146,7 +149,7 @@ public class OfertaAsgService {
         return ofertaAsgRepository.save(oferta);
     }
 
-    // Buscar y validar que exista la asignatura
+    // BUSCAR ASIGNATURA
     private Asignatura buscarAsignatura(Long id) {
 
         return asignaturaRepository.findById(id)
@@ -155,7 +158,7 @@ public class OfertaAsgService {
             ));
     }
 
-    // Buscar y validar que exista la sección
+    // BUSCAR SECCION
     private Seccion buscarSeccion(Long id) {
 
         return seccionRepository.findById(id)
@@ -164,7 +167,7 @@ public class OfertaAsgService {
             ));
     }
 
-    // Buscar y validar que exista el período
+    // BUSCAR PERIODO ESCOLAR
     private PeriodoEscolar buscarPeriodo(Long id) {
 
         return periodoEscolarRepository.findById(id)
@@ -173,7 +176,7 @@ public class OfertaAsgService {
             ));
     }
 
-    // Validar que las entidades relacionadas estén activas
+    // VALIDAR ENTIDADES Y REGLAS DE NEGOCIO
     private void validarEntidadesActivas(
             Asignatura asignatura,
             Seccion seccion,
@@ -196,9 +199,23 @@ public class OfertaAsgService {
                 "No se puede utilizar un período escolar inactivo."
             );
         }
+
+        // VALIDAR QUE LA SECCION SEA DE BACHILLERATO
+        if (seccion.getNivelEducativo() == null ||
+                seccion.getNivelEducativo().getNombre() == null ||
+                !"Bachillerato".equalsIgnoreCase(
+                    seccion.getNivelEducativo().getNombre().trim()
+                )) {
+
+            throw new IllegalArgumentException(
+                "No se pueden asignar materias a esta sección. "
+                + "Las asignaturas solamente están permitidas "
+                + "para secciones de Bachillerato."
+            );
+        }
     }
 
-    // Validar que no exista una combinación duplicada
+    // VALIDAR OFERTA DUPLICADA
     private void validarOfertaDuplicada(
             Long asignaturaId,
             Long seccionId,

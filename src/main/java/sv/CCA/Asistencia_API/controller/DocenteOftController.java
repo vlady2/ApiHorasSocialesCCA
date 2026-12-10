@@ -16,6 +16,7 @@ import sv.CCA.Asistencia_API.service.DocenteOftService;
 
 @RestController
 @RequestMapping("/api/docentesOferta")
+@PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
 public class DocenteOftController {
 
     private final DocenteOftService docenteOftService;
@@ -52,7 +53,6 @@ public class DocenteOftController {
 
     // Registrar una asignación
     @PostMapping
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<DocenteOftResponse> guardar(
             @Valid @RequestBody RegistroDocenteOftRequest solicitud) {
 
@@ -66,7 +66,6 @@ public class DocenteOftController {
 
     // Actualizar una asignación
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<DocenteOftResponse> actualizar(
             @PathVariable Long id,
             @Valid @RequestBody RegistroDocenteOftRequest solicitud) {
@@ -83,7 +82,6 @@ public class DocenteOftController {
 
     // Desactivar una asignación
     @PatchMapping("/{id}/desactivar")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<DocenteOftResponse> desactivar(
             @PathVariable Long id) {
 
@@ -99,7 +97,6 @@ public class DocenteOftController {
 
     // Activar una asignación
     @PatchMapping("/{id}/activar")
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'SUBDIRECTOR')")
     public ResponseEntity<DocenteOftResponse> activar(
             @PathVariable Long id) {
 

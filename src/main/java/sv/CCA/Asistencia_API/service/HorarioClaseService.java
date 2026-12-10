@@ -1,5 +1,6 @@
 package sv.CCA.Asistencia_API.service;
 
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -29,14 +30,17 @@ public class HorarioClaseService {
         this.ofertaRepository = ofertaRepository;
     }
 
+    // LISTAR HORARIOS
     public List<HorarioClase> listar() {
         return horarioRepository.findAll();
     }
 
+    // BUSCAR HORARIO POR ID
     public HorarioClase buscarPorId(Long id) {
         return horarioRepository.findById(id).orElse(null);
     }
 
+    // REGISTRAR HORARIO
     @Transactional
     public HorarioClase guardar(RegistroHorarioClaseRequest solicitud) {
 
@@ -78,6 +82,7 @@ public class HorarioClaseService {
         return horarioRepository.save(horario);
     }
 
+    // ACTUALIZAR HORARIO
     @Transactional
     public HorarioClase actualizar(
             Long id,
@@ -124,6 +129,7 @@ public class HorarioClaseService {
         return horarioRepository.save(horario);
     }
 
+    // DESACTIVAR HORARIO
     @Transactional
     public HorarioClase desactivar(Long id) {
 
@@ -138,6 +144,7 @@ public class HorarioClaseService {
         return horarioRepository.save(horario);
     }
 
+    // ACTIVAR HORARIO
     @Transactional
     public HorarioClase activar(Long id) {
 
@@ -150,16 +157,22 @@ public class HorarioClaseService {
         validarSeccionActiva(horario.getSeccion());
         validarPeriodoActivo(horario.getPeriodo());
 
-        if (horario.getTipoSesion().equals("ASIGNATURA")) {
+        Long ofertaId = null;
 
-            if (horario.getOferta() == null ||
-                !Boolean.TRUE.equals(horario.getOferta().getActiva())) {
-
-                throw new IllegalArgumentException(
-                    "No se puede activar el horario porque su oferta de asignatura está inactiva."
-                );
-            }
+        if (horario.getOferta() != null) {
+            ofertaId = horario.getOferta().getId();
         }
+
+        // Volver a validar el tipo de horario según el nivel,
+        // la oferta, la sección y el período.
+        OfertaAsg oferta = validarOferta(
+            ofertaId,
+            horario.getTipoSesion(),
+            horario.getSeccion(),
+            horario.getPeriodo()
+        );
+
+        horario.setOferta(oferta);
 
         validarCruceHorario(
             horario.getSeccion().getId(),
@@ -175,22 +188,29 @@ public class HorarioClaseService {
         return horarioRepository.save(horario);
     }
 
+    // BUSCAR SECCION
     private Seccion buscarSeccion(Long id) {
 
         return seccionRepository.findById(id)
             .orElseThrow(() ->
-                new IllegalArgumentException("La sección seleccionada no existe.")
+                new IllegalArgumentException(
+                    "La sección seleccionada no existe."
+                )
             );
     }
 
+    // BUSCAR PERIODO
     private PeriodoEscolar buscarPeriodo(Long id) {
 
         return periodoRepository.findById(id)
             .orElseThrow(() ->
-                new IllegalArgumentException("El período escolar seleccionado no existe.")
+                new IllegalArgumentException(
+                    "El período escolar seleccionado no existe."
+                )
             );
     }
 
+    // VALIDAR SECCION ACTIVA
     private void validarSeccionActiva(Seccion seccion) {
 
         if (!Boolean.TRUE.equals(seccion.getActivo())) {
@@ -200,6 +220,7 @@ public class HorarioClaseService {
         }
     }
 
+    // VALIDAR PERIODO ACTIVO
     private void validarPeriodoActivo(PeriodoEscolar periodo) {
 
         if (!Boolean.TRUE.equals(periodo.getActivo())) {
@@ -209,17 +230,66 @@ public class HorarioClaseService {
         }
     }
 
+    // VALIDAR TIPO DE HORARIO SEGUN NIVEL EDUCATIVO
+    private void validarTipoSegunNivel(
+            String tipoSesion,
+            Seccion seccion) {
+
+        if (seccion.getNivelEducativo() == null ||
+                seccion.getNivelEducativo().getNombre() == null) {
+
+            throw new IllegalArgumentException(
+                "La sección no tiene un nivel educativo válido."
+            );
+        }
+
+        String nivel = seccion.getNivelEducativo()
+            .getNombre().trim();
+
+        if ("Bachillerato".equalsIgnoreCase(nivel)) {
+
+            if (!"ASIGNATURA".equals(tipoSesion)) {
+                throw new IllegalArgumentException(
+                    "Las secciones de Bachillerato solamente pueden "
+                    + "tener horarios de tipo ASIGNATURA."
+                );
+            }
+
+        } else if ("Parvularia".equalsIgnoreCase(nivel) ||
+                   "Tercer Ciclo".equalsIgnoreCase(nivel)) {
+
+            if (!"SECCION".equals(tipoSesion)) {
+                throw new IllegalArgumentException(
+                    "Las secciones de Parvularia y Básica hasta noveno "
+                    + "solamente pueden tener horarios de tipo SECCION."
+                );
+            }
+
+        } else {
+
+            throw new IllegalArgumentException(
+                "El nivel educativo de la sección no está configurado "
+                + "para utilizar horarios."
+            );
+        }
+    }
+
+    // VALIDAR OFERTA DE ASIGNATURA
     private OfertaAsg validarOferta(
             Long ofertaId,
             String tipoSesion,
             Seccion seccion,
             PeriodoEscolar periodo) {
 
+        // Primero validar el tipo de horario según el nivel.
+        validarTipoSegunNivel(tipoSesion, seccion);
+
         if ("SECCION".equals(tipoSesion)) {
 
             if (ofertaId != null) {
                 throw new IllegalArgumentException(
-                    "Los horarios de tipo SECCION no deben tener una oferta de asignatura."
+                    "Los horarios de tipo SECCION no deben tener "
+                    + "una oferta de asignatura."
                 );
             }
 
@@ -230,13 +300,16 @@ public class HorarioClaseService {
 
             if (ofertaId == null) {
                 throw new IllegalArgumentException(
-                    "Debe seleccionar una oferta para los horarios de tipo ASIGNATURA."
+                    "Debe seleccionar una oferta para los horarios "
+                    + "de tipo ASIGNATURA."
                 );
             }
 
             OfertaAsg oferta = ofertaRepository.findById(ofertaId)
                 .orElseThrow(() ->
-                    new IllegalArgumentException("La oferta de asignatura no existe.")
+                    new IllegalArgumentException(
+                        "La oferta de asignatura no existe."
+                    )
                 );
 
             if (!Boolean.TRUE.equals(oferta.getActiva())) {
@@ -247,44 +320,58 @@ public class HorarioClaseService {
 
             if (!oferta.getSeccion().getId().equals(seccion.getId())) {
                 throw new IllegalArgumentException(
-                    "La oferta de asignatura no pertenece a la sección seleccionada."
+                    "La oferta de asignatura no pertenece "
+                    + "a la sección seleccionada."
                 );
             }
 
             if (!oferta.getPeriodo().getId().equals(periodo.getId())) {
                 throw new IllegalArgumentException(
-                    "La oferta de asignatura no pertenece al período escolar seleccionado."
+                    "La oferta de asignatura no pertenece "
+                    + "al período escolar seleccionado."
                 );
             }
 
             return oferta;
         }
 
-        throw new IllegalArgumentException("El tipo de sesión no es válido.");
+        throw new IllegalArgumentException(
+            "El tipo de sesión no es válido."
+        );
     }
 
+    // VALIDAR HORAS
     private void validarHoras(
-            java.time.LocalTime horaInicio,
-            java.time.LocalTime horaFin) {
+            LocalTime horaInicio,
+            LocalTime horaFin) {
+
+        if (horaInicio == null || horaFin == null) {
+            throw new IllegalArgumentException(
+                "Debe indicar la hora de inicio y finalización."
+            );
+        }
 
         if (!horaFin.isAfter(horaInicio)) {
             throw new IllegalArgumentException(
-                "La hora de finalización debe ser posterior a la hora de inicio."
+                "La hora de finalización debe ser posterior "
+                + "a la hora de inicio."
             );
         }
     }
 
+    // VALIDAR CRUCES DE HORARIOS
     private void validarCruceHorario(
             Long seccionId,
             Long periodoId,
             Integer diaSemana,
-            java.time.LocalTime horaInicio,
-            java.time.LocalTime horaFin,
+            LocalTime horaInicio,
+            LocalTime horaFin,
             Long idExcluir) {
 
         boolean existeCruce;
 
         if (idExcluir == null) {
+
             existeCruce = horarioRepository.existeCruceHorario(
                 seccionId,
                 periodoId,
@@ -292,7 +379,9 @@ public class HorarioClaseService {
                 horaInicio,
                 horaFin
             );
+
         } else {
+
             existeCruce = horarioRepository.existeCruceHorarioExcluyendo(
                 seccionId,
                 periodoId,
@@ -305,7 +394,8 @@ public class HorarioClaseService {
 
         if (existeCruce) {
             throw new IllegalArgumentException(
-                "El horario se cruza con otro horario activo de esta sección y período escolar."
+                "El horario se cruza con otro horario activo "
+                + "de esta sección y período escolar."
             );
         }
     }
