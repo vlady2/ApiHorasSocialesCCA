@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record RegistroSeccionRequest(
-    @NotBlank(message = "Nombre obligatorio")
-    @Size(max = 80)
+
+    @Size(max = 80, message = "El nombre no puede superar los 80 caracteres")
     String nombre,
 
     @NotBlank(message = "Grado obligatorio")
@@ -15,5 +15,6 @@ public record RegistroSeccionRequest(
 
     @NotNull(message = "Debe seleccionar un Nivel Educativo")
     Long nivelEducativoId
+
 ) {
 }

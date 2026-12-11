@@ -38,7 +38,7 @@ public class SeccionService {
     public Seccion guardar(RegistroSeccionRequest solicitud) {
 
         String grado = validarTexto(solicitud.grado(), "El grado");
-        String nombre = validarTexto(solicitud.nombre(), "El nombre de la sección");
+        String nombre = validarNombre(solicitud.nombre());
 
         NivelEducativo nivelEducativo = buscarNivel(solicitud.nivelEducativoId());
 
@@ -73,7 +73,7 @@ public class SeccionService {
         }
 
         String grado = validarTexto(solicitud.grado(), "El grado");
-        String nombre = validarTexto(solicitud.nombre(), "El nombre de la sección");
+        String nombre = validarNombre(solicitud.nombre());
 
         NivelEducativo nivelEducativo = buscarNivel(solicitud.nivelEducativoId());
 
@@ -151,25 +151,16 @@ public class SeccionService {
     // VALIDAR NIVEL EDUCATIVO
     private void validarNivelEducativo(NivelEducativo nivelEducativo) {
 
-        if (nivelEducativo == null || nivelEducativo.getNombre() == null) {
+        if (nivelEducativo == null || nivelEducativo.getNombre() == null
+                || nivelEducativo.getNombre().trim().isEmpty()) {
+
             throw new IllegalArgumentException(
                 "El nivel educativo seleccionado no es válido."
             );
         }
-
-        String nombreNivel = nivelEducativo.getNombre().trim();
-
-        if (!nombreNivel.equalsIgnoreCase("Parvularia")
-                && !nombreNivel.equalsIgnoreCase("Tercer Ciclo")
-                && !nombreNivel.equalsIgnoreCase("Bachillerato")) {
-
-            throw new IllegalArgumentException(
-                "El nivel educativo no está habilitado para registrar secciones."
-            );
-        }
     }
 
-    // VALIDAR TEXTOS
+    // VALIDAR GRADO
     private String validarTexto(String valor, String campo) {
 
         if (valor == null || valor.trim().isEmpty()) {
@@ -179,5 +170,15 @@ public class SeccionService {
         }
 
         return valor.trim();
+    }
+
+    // VALIDAR NOMBRE DE SECCION (OPCIONAL)
+    private String validarNombre(String nombre) {
+
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return "";
+        }
+
+        return nombre.trim();
     }
 }
